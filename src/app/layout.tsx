@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { SITE } from "@/lib/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,19 +15,30 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE.url),
   title: {
     default: "NEXUS — Your Engineering Control Plane",
     template: "%s · NEXUS",
   },
-  description:
-    "AI-native engineering control plane: service catalog, deployments, observability, performance, incidents, feature flags, architecture and an AI engineering assistant. Build. Ship. Observe. Improve.",
-  keywords: ["developer platform", "internal developer platform", "service catalog", "observability", "CI/CD", "feature flags", "engineering analytics", "AI engineering"],
-  authors: [{ name: "NEXUS" }],
+  description: SITE.description,
+  applicationName: SITE.name,
+  category: "technology",
+  keywords: [
+    "developer platform", "internal developer platform", "service catalog",
+    "observability", "CI/CD", "deployments", "feature flags", "incident management",
+    "DORA metrics", "engineering analytics", "AI engineering", "platform engineering",
+  ],
+  authors: [{ name: SITE.name, url: SITE.url }],
+  creator: SITE.name,
+  publisher: SITE.name,
+  alternates: { canonical: "/" },
   openGraph: {
     title: "NEXUS — AI-Native Engineering Control Plane",
     description: "Build. Ship. Observe. Improve. AI-native infrastructure for modern engineering teams.",
-    siteName: "NEXUS",
+    siteName: SITE.name,
     type: "website",
+    locale: "en_US",
+    url: "/",
   },
   twitter: {
     card: "summary_large_image",
@@ -34,12 +46,34 @@ export const metadata: Metadata = {
     description: "Build. Ship. Observe. Improve.",
   },
   robots: { index: true, follow: true },
+  icons: { icon: "/logo.svg" },
 };
 
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#0b0d10" },
     { media: "(prefers-color-scheme: light)", color: "#f4f6f8" },
+  ],
+  colorScheme: "dark light",
+};
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: SITE.name,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Web",
+  description: SITE.description,
+  url: SITE.url,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  featureList: [
+    "Service catalog",
+    "Deployment orchestration",
+    "Observability (metrics, logs, traces)",
+    "Web performance monitoring",
+    "Incident response and postmortems",
+    "Feature flags and progressive delivery",
+    "AI engineering assistant",
   ],
 };
 
@@ -55,6 +89,10 @@ export default function RootLayout({
       >
         {children}
         <Toaster position="bottom-right" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
       </body>
     </html>
   );

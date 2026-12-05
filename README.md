@@ -542,6 +542,14 @@ nexus-app/
 │   └── seed.ts           # Demo seed script
 ├── src/
 │   ├── app/
+│   │   ├── (dashboard)/    # Shared shell for all product routes
+│   │   │   ├── layout.tsx  # Providers + AppShell + RouteBridge
+│   │   │   ├── page.tsx    # Overview (/)
+│   │   │   ├── services/   # /services and /services/[slug]
+│   │   │   ├── deployments/# /deployments and /deployments/[ref]
+│   │   │   ├── incidents/  # /incidents and /incidents/[ref]
+│   │   │   ├── about/      # Recruiter, case study, Q&A, ADRs
+│   │   │   └── …           # observability, performance, flags, etc.
 │   │   ├── api/          # API routes (route handlers)
 │   │   │   ├── ai/chat/  # AI assistant endpoint
 │   │   │   ├── services/ # Service catalog
@@ -560,8 +568,10 @@ nexus-app/
 │   │   │   ├── session/
 │   │   │   └── route.ts  # Health check
 │   │   ├── globals.css
-│   │   ├── layout.tsx    # Root layout
-│   │   └── page.tsx      # App shell entry
+│   │   ├── layout.tsx    # Root layout + global SEO defaults
+│   │   ├── sitemap.ts    # Route-level sitemap
+│   │   ├── robots.ts     # Crawler rules
+│   │   └── not-found.tsx # Branded 404
 │   ├── components/
 │   │   ├── ui/           # shadcn/ui components (48 files)
 │   │   ├── shell/        # App shell (sidebar, command palette)
@@ -741,7 +751,7 @@ sidebar: { collapsed, mobileOpen }
 theme: 'light' | 'dark' | 'system'
 density: 'compact' | 'normal' | 'comfortable'
 
-// Navigation slice — view-based routing (not URL-based)
+// Navigation slice — mirrors the URL (kept in sync by <RouteBridge />)
 view: ViewKey  // 'overview' | 'services' | 'deployments' | ...
 params: Record<string, string>  // e.g. { slug: 'checkout-web' }
 
@@ -749,7 +759,7 @@ params: Record<string, string>  // e.g. { slug: 'checkout-web' }
 commandPalette: { open: boolean, query: string }
 ```
 
-**View-based navigation**: The app uses a single-page shell with a view router in `page.tsx`, not file-based routing. This allows instant transitions without re-renders of the shell.
+**Route-first navigation**: Every main view has a real App Router URL (`/services`, `/deployments`, `/incidents`, …), with detail pages such as `/services/[slug]` and `/incidents/[ref]`. `RouteBridge` keeps the Zustand navigation slice in sync with `usePathname()`/`useSearchParams()`, so deep links, refresh and browser back/forward all work. The shared shell lives in `src/app/(dashboard)/layout.tsx`.
 
 ### TanStack Query
 
@@ -797,6 +807,7 @@ The `Caddyfile` configures:
 | `DATABASE_URL` | Yes | - | Database connection string |
 | `NEXTAUTH_URL` | Yes | - | Next.js URL |
 | `Z_AI_API_KEY` | No | - | Z.ai API key for AI features |
+| `NEXT_PUBLIC_SITE_URL` | No | `http://localhost:3100` | Canonical origin used by metadata, sitemap and robots |
 | `NODE_ENV` | No | `development` | Node environment |
 
 ---

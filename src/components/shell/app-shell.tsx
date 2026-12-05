@@ -3,13 +3,13 @@
 // environment switcher, notifications, persona menu, keyboard shortcuts.
 import { useEffect } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   LayoutDashboard, Boxes, Rocket, Activity, Gauge, Siren, Flag, Network,
   ShieldCheck, Bot, Palette, TrendingUp, Presentation, FileText, MessagesSquare,
   BookOpen, PanelLeftClose, PanelLeft, Search, Bell, ChevronsUpDown, LogOut,
-  Sun, Moon, Command, Menu, X, Check,
+  Sun, Moon, Command, Menu, X, Check, UserCog,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
@@ -21,7 +21,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
-  DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuCheckboxItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
   Popover, PopoverContent, PopoverTrigger,
@@ -29,8 +29,6 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { timeAgo } from '@/lib/format'
-import type { Role } from '@/lib/types'
-
 interface NavItem { view: ViewKey; label: string; icon: React.ComponentType<{ className?: string }>; shortcut?: string }
 interface NavGroup { label: string; items: NavItem[] }
 
@@ -258,6 +256,7 @@ function SidebarFooter({ collapsed }: { collapsed: boolean }) {
 function Topbar() {
   const { setPaletteOpen, setMobileNavOpen } = useAppStore()
   const pathname = usePathname()
+  const router = useRouter()
   const { data: boot } = useBootstrap()
   const { theme, setTheme } = useTheme()
   const qc = useQueryClient()
@@ -269,7 +268,7 @@ function Topbar() {
         <Menu className="h-4 w-4" />
       </Button>
       <div className="hidden min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground md:flex">
-        <Link href="/" className="hover:text-foreground">{boot?.org.name ?? 'Acme'}</Link>
+        <Link href="/dashboard" className="hover:text-foreground">{boot?.org.name ?? 'Acme'}</Link>
         <span className="text-muted-foreground/50">/</span>
         <span className="truncate font-medium text-foreground">{labelForPath(pathname)}</span>
       </div>
@@ -328,38 +327,29 @@ function Topbar() {
               <div className="mt-2 text-[10px] leading-relaxed text-muted-foreground">{session.permissions.length} permissions resolved server-side</div>
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Switch persona (demo)</DropdownMenuLabel>
-            {(PERSONAS).map((p) => (
-              <DropdownMenuCheckboxItem
-                key={p.email}
-                checked={session.email === p.email}
-                onSelect={async () => {
-                  const { api } = await import('@/lib/api')
-                  await api.switchPersona(p.email)
-                  qc.invalidateQueries()
-                }}
-              >
-                <span className="flex w-full items-center gap-2">
-                  <span className="h-2 w-2 rounded-full" style={{ background: p.color }} />
-                  <span className="text-xs">{p.name}</span>
-                  <span className="ml-auto font-mono text-[9px] text-muted-foreground">{prettyRole(p.role as Role)}</span>
-                </span>
-              </DropdownMenuCheckboxItem>
-            ))}
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/settings" className="cursor-pointer">
+                <UserCog className="mr-2 h-3.5 w-3.5" /> Account settings
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="cursor-pointer text-[var(--destructive)] focus:text-[var(--destructive)]"
+              onSelect={async () => {
+                await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
+                qc.clear()
+                router.replace('/login')
+                router.refresh()
+              }}
+            >
+              <LogOut className="mr-2 h-3.5 w-3.5" /> Sign out
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
     </header>
   )
 }
-
-const PERSONAS = [
-  { email: 'mohammad@acme.dev', name: 'Mohammad Tavakoli', role: 'TEAM_LEAD', color: '#14b8a6' },
-  { email: 'sarah@acme.dev', name: 'Sarah Chen', role: 'PLATFORM_ADMIN', color: '#f59e0b' },
-  { email: 'alex@acme.dev', name: 'Alex Morgan', role: 'ADMIN', color: '#8b5cf6' },
-  { email: 'emma@acme.dev', name: 'Emma Davis', role: 'SECURITY_ADMIN', color: '#ef4444' },
-  { email: 'lucas@acme.dev', name: 'Lucas Meyer', role: 'DEVELOPER', color: '#eab308' },
-]
 
 export function prettyRole(role: string): string {
   return role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
@@ -435,4 +425,4 @@ function NotificationsMenu() {
 }
 
 // keep X import used (mobile sheet close affordance in future layouts)
-void X; void LogOut
+void X

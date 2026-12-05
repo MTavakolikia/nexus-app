@@ -1,7 +1,6 @@
 'use client'
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ThemeProvider } from 'next-themes'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
@@ -19,9 +18,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   )
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
-        <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
-      </ThemeProvider>
+      <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
     </QueryClientProvider>
   )
 }

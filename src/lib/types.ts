@@ -14,6 +14,7 @@ export type EnvSlug = 'development' | 'staging' | 'production' | 'canary'
 // ── DTOs returned by the API layer ──
 export interface SessionUser {
   id: string; name: string; email: string; title: string; role: Role; avatarColor: string
+  emailVerified: boolean
   permissions: string[]
 }
 

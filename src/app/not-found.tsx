@@ -19,13 +19,13 @@ export default function NotFound() {
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           <Button asChild className="gap-1.5">
-            <Link href="/"><LayoutDashboard className="h-4 w-4" /> Overview</Link>
+            <Link href="/dashboard"><LayoutDashboard className="h-4 w-4" /> Open dashboard</Link>
           </Button>
           <Button asChild variant="outline" className="gap-1.5">
-            <Link href="/services"><Search className="h-4 w-4" /> Services</Link>
+            <Link href="/features"><Search className="h-4 w-4" /> Explore features</Link>
           </Button>
           <Button asChild variant="ghost" className="gap-1.5">
-            <Link href="/about/recruiter">About <ArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link href="/">Back home <ArrowRight className="h-3.5 w-3.5" /></Link>
           </Button>
         </div>
       </div>

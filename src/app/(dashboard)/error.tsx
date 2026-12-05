@@ -23,7 +23,7 @@ export default function DashboardError({ error, reset }: { error: Error & { dige
           <RefreshCw className="h-3.5 w-3.5" /> Try again
         </Button>
         <Button asChild size="sm" variant="outline">
-          <Link href="/">Back to overview</Link>
+          <Link href="/dashboard">Back to overview</Link>
         </Button>
       </div>
       {error.digest && <p className="font-mono text-[10px] text-muted-foreground/70">ref: {error.digest}</p>}

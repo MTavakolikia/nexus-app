@@ -2,7 +2,7 @@
 import type {
   BootstrapDTO, DeploymentDetail, DeploymentSummary, IncidentDetail, IncidentSummary,
   FlagDTO, SecurityDTO, ProductivityDTO, ArchitectureDTO, AiChatResponse,
-  PerformanceRouteDTO, RegressionDTO, LogDTO, TraceDTO, SessionUser,
+  PerformanceRouteDTO, RegressionDTO, LogDTO, TraceDTO,
 } from './types'
 
 async function get<T>(url: string): Promise<T> {
@@ -35,7 +35,6 @@ async function patch<T>(url: string, body: unknown): Promise<T> {
 
 export const api = {
   bootstrap: () => get<BootstrapDTO>('/api/bootstrap'),
-  switchPersona: (email: string) => post<{ session: SessionUser }>('/api/session', { email }),
   deployments: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : ''
     return get<{ deployments: DeploymentSummary[] }>(`/api/deployments${qs}`)

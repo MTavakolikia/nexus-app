@@ -1,58 +1,163 @@
-// Cookie-backed demo session. Zero-friction for the demo (auto-attaches to the
-// primary persona) while remaining a real server-side session that API routes
-// enforce RBAC against. Swap with Auth.js/Better Auth in production (see ADR-006).
+// Real, server-side authentication for NEXUS.
+//
+// - Password hashes: scrypt (see lib/password.ts)
+// - Sessions: random opaque tokens, only the SHA-256 hash is persisted
+// - Cookie: HTTP-only, SameSite=Lax, Secure in production
+// - Authorization: RBAC in lib/rbac.ts, enforced by the API layer
 import { cookies } from 'next/headers'
-import { createHmac } from 'crypto'
+import { createHash, randomBytes } from 'crypto'
 import { db } from '@/lib/db'
 import { can, permissionSet, type Permission } from '@/lib/rbac'
 import type { Role, SessionUser } from '@/lib/types'
 
-const COOKIE = 'nexus_session'
-const SECRET = process.env.AUTH_SECRET ?? 'nexus-demo-secret-not-for-production'
+export const SESSION_COOKIE = 'nexus_session'
+const SESSION_TTL_MS = 30 * 24 * 3600_000 // 30 days
 
-function sign(userId: string): string {
-  return `${userId}.${createHmac('sha256', SECRET).update(userId).digest('hex').slice(0, 24)}`
+type DbUser = {
+  id: string; email: string; name: string; title: string; role: string
+  avatarColor: string; emailVerifiedAt: Date | null
 }
 
-function verify(token: string | undefined): string | null {
-  if (!token) return null
-  const idx = token.lastIndexOf('.')
-  if (idx < 1) return null
-  const userId = token.slice(0, idx)
-  return sign(userId) === token ? userId : null
-}
-
-export async function getSession(): Promise<SessionUser | null> {
-  const jar = await cookies()
-  const userId = verify(jar.get(COOKIE)?.value)
-  if (!userId) return null
-  const user = await db.user.findUnique({ where: { id: userId } })
-  if (!user) return null
+function toSession(user: DbUser): SessionUser {
   const role = user.role as Role
   return {
-    id: user.id, name: user.name, email: user.email, title: user.title,
-    role, avatarColor: user.avatarColor, permissions: permissionSet(role),
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    title: user.title,
+    role,
+    avatarColor: user.avatarColor,
+    emailVerified: Boolean(user.emailVerifiedAt),
+    permissions: permissionSet(role),
   }
 }
 
-/** Demo sessions auto-attach to the primary persona so the recruiter never sees a login wall. */
+function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
+
+export function newOpaqueToken(): string {
+  return randomBytes(32).toString('base64url')
+}
+
+/** Creates a database-backed session and sets the HTTP-only cookie. */
+export async function createSession(
+  userId: string,
+  opts: { remember?: boolean; userAgent?: string | null; ip?: string | null } = {},
+): Promise<{ token: string; expiresAt: Date }> {
+  const token = newOpaqueToken()
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS)
+  await db.authSession.create({
+    data: {
+      userId,
+      tokenHash: hashToken(token),
+      expiresAt,
+      userAgent: opts.userAgent?.slice(0, 300) ?? null,
+      ip: opts.ip ?? null,
+    },
+  })
+  await db.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } })
+
+  const jar = await cookies()
+  jar.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    ...(opts.remember ? { maxAge: Math.floor(SESSION_TTL_MS / 1000) } : {}),
+  })
+
+  // Opportunistic cleanup of expired sessions/tokens.
+  const now = new Date()
+  void db.authSession.deleteMany({ where: { expiresAt: { lt: now } } }).catch(() => {})
+  void db.authToken.deleteMany({ where: { expiresAt: { lt: now } } }).catch(() => {})
+
+  return { token, expiresAt }
+}
+
+/** Full server-side validation of the current session. */
+export async function getSession(): Promise<SessionUser | null> {
+  const jar = await cookies()
+  const token = jar.get(SESSION_COOKIE)?.value
+  if (!token) return null
+
+  const row = await db.authSession.findUnique({
+    where: { tokenHash: hashToken(token) },
+    include: {
+      user: { select: { id: true, email: true, name: true, title: true, role: true, avatarColor: true, emailVerifiedAt: true } },
+    },
+  })
+  if (!row) return null
+  if (row.expiresAt.getTime() <= Date.now()) {
+    await db.authSession.delete({ where: { id: row.id } }).catch(() => {})
+    return null
+  }
+  return toSession(row.user)
+}
+
 export async function requireSession(): Promise<SessionUser> {
   const session = await getSession()
-  if (session) return session
-  const fallback = await db.user.findUnique({ where: { email: 'mohammad@acme.dev' } })
-  if (fallback) {
-    const role = fallback.role as Role
-    return {
-      id: fallback.id, name: fallback.name, email: fallback.email, title: fallback.title,
-      role, avatarColor: fallback.avatarColor, permissions: permissionSet(role),
-    }
-  }
-  throw new Error('No session and no demo persona found')
+  if (!session) throw new UnauthorizedError('Authentication required')
+  return session
 }
 
-export async function setSessionUser(userId: string): Promise<void> {
+/** Revokes the current session row and clears the cookie. */
+export async function destroySession(): Promise<void> {
   const jar = await cookies()
-  jar.set(COOKIE, sign(userId), { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 })
+  const token = jar.get(SESSION_COOKIE)?.value
+  if (token) {
+    await db.authSession.deleteMany({ where: { tokenHash: hashToken(token) } }).catch(() => {})
+  }
+  jar.set(SESSION_COOKIE, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+  })
+}
+
+export async function destroyAllSessions(userId: string): Promise<void> {
+  await db.authSession.deleteMany({ where: { userId } }).catch(() => {})
+}
+
+export async function revokeSession(userId: string, sessionId: string): Promise<boolean> {
+  const result = await db.authSession.deleteMany({ where: { id: sessionId, userId } })
+  return result.count > 0
+}
+
+export async function listSessions(userId: string) {
+  return db.authSession.findMany({
+    where: { userId, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, createdAt: true, lastUsedAt: true, expiresAt: true, userAgent: true, ip: true },
+  })
+}
+
+// ── One-time tokens (email verification, password reset) ────────────────────
+
+export type AuthTokenType = 'EMAIL_VERIFY' | 'PASSWORD_RESET'
+
+export async function issueAuthToken(userId: string, type: AuthTokenType, ttlMs: number): Promise<string> {
+  const token = newOpaqueToken()
+  await db.authToken.create({
+    data: { userId, type, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + ttlMs) },
+  })
+  return token
+}
+
+/** Validates and consumes a one-time token. Returns the user id or null. */
+export async function consumeAuthToken(token: string, type: AuthTokenType): Promise<string | null> {
+  if (!token) return null
+  const row = await db.authToken.findUnique({ where: { tokenHash: hashToken(token) } })
+  if (!row || row.type !== type || row.usedAt || row.expiresAt.getTime() <= Date.now()) return null
+  const now = new Date()
+  const result = await db.authToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: now } })
+  return result.count === 1 ? row.userId : null
+}
+
+export async function findUserByEmail(email: string) {
+  return db.user.findUnique({ where: { email: email.trim().toLowerCase() } })
 }
 
 export function assertCan(session: SessionUser, permission: Permission): void {
@@ -61,9 +166,9 @@ export function assertCan(session: SessionUser, permission: Permission): void {
   }
 }
 
+export class UnauthorizedError extends Error {}
 export class ForbiddenError extends Error {}
 
-export function sessionToUserDTO(u: { id: string; email: string; name: string; title: string; role: string; avatarColor: string }): SessionUser {
-  const role = u.role as Role
-  return { id: u.id, name: u.name, email: u.email, title: u.title, role, avatarColor: u.avatarColor, permissions: permissionSet(role) }
+export function sessionToUserDTO(u: DbUser): SessionUser {
+  return toSession(u)
 }

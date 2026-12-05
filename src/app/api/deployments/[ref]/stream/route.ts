@@ -1,10 +1,13 @@
 import { NextRequest } from 'next/server'
 import { currentSnapshot, startSimulation } from '@/server/deploy-engine'
+import { getSession } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
 // SSE stream of live deployment state (ADR-004). Falls back to polling in the client.
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
+  const session = await getSession()
+  if (!session) return new Response('authentication required', { status: 401 })
   const { ref } = await params
   const dep = await import('@/lib/db').then(({ db }) => db.deployment.findUnique({ where: { ref } }))
   if (!dep) return new Response('not found', { status: 404 })

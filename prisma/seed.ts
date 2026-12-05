@@ -4,6 +4,7 @@
  * Deterministic PRNG; timestamps anchored relative to "now" so the demo is always fresh.
  */
 import { PrismaClient } from '@prisma/client'
+import { DEMO_PASSWORD, hashPassword } from '../src/lib/password'
 
 const db = new PrismaClient({ log: [] })
 
@@ -58,7 +59,17 @@ async function main() {
     { email: 'lucas@acme.dev', name: 'Lucas Meyer', title: 'Checkout Engineer', role: 'DEVELOPER', avatarColor: '#eab308' },
   ]
   const users: Record<string, any> = {}
-  for (const u of userData) users[u.email] = await db.user.create({ data: { ...u, orgId: org.id } })
+  const demoPasswordHash = hashPassword(DEMO_PASSWORD)
+  for (const u of userData) {
+    users[u.email] = await db.user.create({
+      data: {
+        ...u,
+        orgId: org.id,
+        passwordHash: demoPasswordHash,
+        emailVerifiedAt: new Date(),
+      },
+    })
+  }
   const U = {
     mohammad: users['mohammad@acme.dev'], sarah: users['sarah@acme.dev'], alex: users['alex@acme.dev'],
     emma: users['emma@acme.dev'], priya: users['priya@acme.dev'], jonas: users['jonas@acme.dev'],

@@ -181,7 +181,7 @@ function DeployDialog() {
 // ── Live pipeline hook: SSE with polling fallback ────────────────────────────
 export interface PipelineTick {
   ref: string; status: string; stageIdx: number; done: boolean
-  stages: { name: string; status: string; durationMs: number | null; position: number }[]
+  stages: { name: string; status: string; durationMs?: number | null; log?: string | null; position: number }[]
 }
 
 export function useDeploymentStream(ref: string | undefined, initialStatus: string | undefined) {

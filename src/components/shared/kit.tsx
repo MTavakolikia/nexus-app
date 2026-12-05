@@ -168,7 +168,7 @@ export function PageHeader({ title, description, actions, icon }: {
       <div className="flex items-start gap-3">
         {icon && <div className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-card text-[var(--primary)]">{icon}</div>}
         <div>
-          <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {description && <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">{description}</p>}
         </div>
       </div>
@@ -195,7 +195,7 @@ export function EmptyState({ icon, title, body, action }: {
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-sm font-semibold tracking-tight">{children}</h2>
+      <h3 className="text-sm font-semibold tracking-tight">{children}</h3>
       {aside}
     </div>
   )

@@ -2,6 +2,8 @@
 // NEXUS app shell: sidebar (collapse + persistence + mobile drawer), topbar,
 // environment switcher, notifications, persona menu, keyboard shortcuts.
 import { useEffect } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   LayoutDashboard, Boxes, Rocket, Activity, Gauge, Siren, Flag, Network,
@@ -12,6 +14,7 @@ import {
 import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
 import { useAppStore, type ViewKey } from '@/stores/app-store'
+import { isPathActive, labelForPath, viewToHref } from '@/lib/routes'
 import { useBootstrap } from '@/features/use-platform'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -67,7 +70,7 @@ export const NAV_GROUPS: NavGroup[] = [
 ]
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { view, params, sidebarCollapsed, toggleSidebar, mobileNavOpen, setMobileNavOpen, density, reducedMotion, setPaletteOpen } = useAppStore()
+  const { view, sidebarCollapsed, toggleSidebar, mobileNavOpen, setMobileNavOpen, density, reducedMotion, setPaletteOpen } = useAppStore()
   const { data: boot } = useBootstrap()
   const qc = useQueryClient()
 
@@ -172,13 +175,9 @@ function Brand({ collapsed }: { collapsed: boolean }) {
 }
 
 function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
-  const { view, params } = useAppStore()
+  const { params } = useAppStore()
+  const pathname = usePathname()
   const { data: boot } = useBootstrap()
-  const activeBase = (itemView: ViewKey) => {
-    if (view === itemView) return true
-    if (itemView === 'overview') return ['overview'].includes(view)
-    return false
-  }
   return (
     <nav className="flex-1 space-y-4 overflow-y-auto scrollbar-thin px-2 py-3" aria-label="Primary">
       {NAV_GROUPS.map((group, gi) => (
@@ -189,14 +188,17 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
           {group.label && collapsed && <div className="mx-2 my-2 border-t border-sidebar-border" />}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
-              const active = activeBase(item.view) ||
-                (item.view === 'services' && view === 'service') ||
-                (item.view === 'deployments' && view === 'deployment') ||
-                (item.view === 'incidents' && view === 'incident')
+              const href = viewToHref(item.view)
+              const active = isPathActive(href, pathname)
               const badge = item.view === 'incidents' ? boot?.kpis.activeIncidents : undefined
               const link = (
-                <button
-                  onClick={() => { useAppStore.getState().navigate(item.view); onNavigate?.() }}
+                <Link
+                  href={href}
+                  prefetch
+                  onClick={() => {
+                    useAppStore.setState({ mobileNavOpen: false, paletteOpen: false })
+                    onNavigate?.()
+                  }}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'group flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
@@ -212,7 +214,7 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                   {!collapsed && item.shortcut && !active && (
                     <kbd className="ml-auto hidden font-mono text-[10px] text-muted-foreground/60 group-hover:inline">G {item.shortcut}</kbd>
                   )}
-                </button>
+                </Link>
               )
               return (
                 <li key={item.view}>
@@ -228,7 +230,7 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
           </ul>
         </div>
       ))}
-      {!collapsed && params.ref && view === 'deployment' && (
+      {!collapsed && params.ref && pathname.startsWith('/deployments/') && (
         <div className="mx-2 rounded-md border border-border/70 bg-muted/30 px-2.5 py-2 text-[11px] text-muted-foreground">
           Viewing deployment <span className="font-mono text-foreground">{params.ref}</span>
         </div>
@@ -254,7 +256,8 @@ function SidebarFooter({ collapsed }: { collapsed: boolean }) {
 }
 
 function Topbar() {
-  const { setPaletteOpen, setMobileNavOpen, view } = useAppStore()
+  const { setPaletteOpen, setMobileNavOpen } = useAppStore()
+  const pathname = usePathname()
   const { data: boot } = useBootstrap()
   const { theme, setTheme } = useTheme()
   const qc = useQueryClient()
@@ -266,9 +269,9 @@ function Topbar() {
         <Menu className="h-4 w-4" />
       </Button>
       <div className="hidden min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground md:flex">
-        <button className="hover:text-foreground" onClick={() => useAppStore.getState().navigate('overview')}>{boot?.org.name ?? 'Acme'}</button>
+        <Link href="/" className="hover:text-foreground">{boot?.org.name ?? 'Acme'}</Link>
         <span className="text-muted-foreground/50">/</span>
-        <span className="truncate font-medium text-foreground">{viewLabel(view)}</span>
+        <span className="truncate font-medium text-foreground">{labelForPath(pathname)}</span>
       </div>
 
       <button
@@ -360,17 +363,6 @@ const PERSONAS = [
 
 export function prettyRole(role: string): string {
   return role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
-}
-
-function viewLabel(view: ViewKey): string {
-  const map: Record<ViewKey, string> = {
-    overview: 'Overview', services: 'Service Catalog', service: 'Service', deployments: 'Deployment Center',
-    deployment: 'Deployment', observability: 'Observability', performance: 'Performance', incidents: 'Incidents',
-    incident: 'Incident', flags: 'Feature Flags', architecture: 'Architecture', assistant: 'AI Assistant',
-    'design-system': 'Design System', security: 'Security', productivity: 'Productivity',
-    recruiter: 'Recruiter Mode', 'case-study': 'Case Study', technical: 'Technical Q&A', adr: 'ADRs',
-  }
-  return map[view]
 }
 
 function EnvSwitcher() {

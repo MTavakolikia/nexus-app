@@ -2,6 +2,7 @@
 // Recruiter Mode, Case Study, Technical Q&A and the ADR browser.
 // The 60-second pitch plus the full technical depth behind it.
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useAppStore } from '@/stores/app-store'
@@ -43,9 +44,9 @@ export function RecruiterView() {
           <Badge variant="outline" className="mb-4 gap-1.5 border-[color-mix(in_oklch,var(--primary)_40%,transparent)] text-[11px]">
             <Presentation className="h-3 w-3" /> Recruiter mode
           </Badge>
-          <h1 className="mx-auto max-w-2xl text-balance text-3xl font-semibold tracking-tight md:text-4xl">
+          <h2 className="mx-auto max-w-2xl text-balance text-3xl font-semibold tracking-tight md:text-4xl">
             NEXUS — an <span className="text-[var(--primary)]">AI-native engineering control plane</span>
-          </h1>
+          </h2>
           <p className="mx-auto mt-4 max-w-xl text-balance text-sm leading-relaxed text-muted-foreground md:text-base">
             Build. Ship. Observe. Improve. A demonstration of how a senior engineer designs and ships a complete internal developer platform: nine integrated modules, one coherent product.
           </p>
@@ -192,7 +193,8 @@ export function TechnicalView() {
 // ── ADR browser ──────────────────────────────────────────────────────────────
 export function AdrView({ docId }: { docId?: string }) {
   const { data, isLoading } = useDocs('')
-  // docId from the store seeds the selection; user clicks then take over.
+  const router = useRouter()
+  // docId from the URL seeds the selection; user clicks then take over.
   const [override, setOverride] = useState<string | undefined>(undefined)
   const selected = override ?? docId
   const docs = data?.docs ?? []
@@ -216,7 +218,10 @@ export function AdrView({ docId }: { docId?: string }) {
               {list.map((d) => (
                 <button
                   key={d.id}
-                  onClick={() => setOverride(d.id)}
+                  onClick={() => {
+                    setOverride(d.id)
+                    router.replace(`/about/adr?doc=${encodeURIComponent(d.id)}`, { scroll: false })
+                  }}
                   className={cn('flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11.5px] transition-colors',
                     doc?.id === d.id ? 'bg-[color-mix(in_oklch,var(--primary)_10%,transparent)] font-medium' : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground')}
                 >
@@ -229,7 +234,7 @@ export function AdrView({ docId }: { docId?: string }) {
         </div>
         <div className="nexus-card p-6 lg:col-span-3">
           {doc ? (
-            <article className="max-w-none [&_h1]:mb-4 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:mb-1.5 [&_h2]:mt-5 [&_h2]:text-sm [&_h2]:font-semibold [&_h2]:text-[var(--primary)] [&_li]:ml-4 [&_li]:list-disc [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-1 [&_p]:text-[13px] [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_section]:mb-4 [&_strong]:text-foreground [&_ul]:space-y-1 [&_ul]:pl-1">
+            <article className="max-w-none [&_h1]:mb-4 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:mb-3 [&_h2]:mt-5 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:mb-1.5 [&_h3]:mt-5 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-[var(--primary)] [&_li]:ml-4 [&_li]:list-disc [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-1 [&_p]:text-[13px] [&_p]:leading-relaxed [&_p]:text-muted-foreground [&_section]:mb-4 [&_strong]:text-foreground [&_ul]:space-y-1 [&_ul]:pl-1">
               <div className="mb-4 flex items-center gap-2 border-b border-border/60 pb-3">
                 {doc.ref && <Badge variant="outline" className="font-mono text-[10px]">{doc.ref}</Badge>}
                 <Badge variant="secondary" className="text-[10px] capitalize">{doc.type}</Badge>
@@ -238,8 +243,8 @@ export function AdrView({ docId }: { docId?: string }) {
               {doc.content.split(/(?=\n## )/).map((section, i) => (
                 <div key={i}>
                   {section.split('\n').map((line, li) => {
-                    if (line.startsWith('## ')) return <h2 key={li}>{line.slice(3)}</h2>
-                    if (line.startsWith('# ')) return <h1 key={li}>{line.slice(2)}</h1>
+                    if (line.startsWith('## ')) return <h3 key={li}>{line.slice(3)}</h3>
+                    if (line.startsWith('# ')) return <h2 key={li}>{line.slice(2)}</h2>
                     if (line.startsWith('- ')) return <li key={li}>{inlineBold(line.slice(2))}</li>
                     if (/^\d+\. /.test(line)) return <ol key={li}>{inlineBold(line.replace(/^\d+\. /, ''))}</ol>
                     if (line.trim() === '') return null

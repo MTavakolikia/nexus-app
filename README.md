@@ -126,7 +126,6 @@ Z.ai-powered copilot with scoped tool access:
 
 ## Architecture
 
-<<<<<<< HEAD
 ### System Flow
 
 ```mermaid
@@ -483,14 +482,14 @@ Create a `.env` file in the project root:
 # Database (SQLite for development)
 DATABASE_URL="file:./dev.db"
 
-# Next.js
-NEXTAUTH_URL=http://localhost:3100
+# Canonical public origin used by metadata, sitemap and robots
+NEXT_PUBLIC_SITE_URL="http://localhost:3100"
 
 # Z.ai (optional — AI assistant features)
 Z_AI_API_KEY="your-api-key-here"
 
-# Caddy port transformation (for WebSocket example proxy)
-# See Caddyfile
+# Only set this to expose one-time verify/reset links outside development
+# AUTH_EXPOSE_LINKS="true"
 ```
 
 ### Database Setup
@@ -504,7 +503,14 @@ npm run db:generate
 
 # Seed with demo data (golden dataset)
 npm run db:seed
+
+# Backfill credentials for users created before real auth existed
+# (safe to re-run; only touches users without a password hash)
+npm run db:backfill-auth
 ```
+
+> **Demo sign-in**: seeded users share the password `nexus-demo`.
+> The primary account is `mohammad@acme.dev` (Team Lead).
 
 ### Development Server
 
@@ -528,6 +534,7 @@ The server runs with logging output to `dev.log`. Open [http://localhost:3100](h
 | `npm run db:migrate` | Run database migrations |
 | `npm run db:reset` | Reset database with migrations |
 | `npm run db:seed` | Seed database with demo data |
+| `npm run db:backfill-auth` | Backfill demo credentials for existing users |
 
 ---
 
@@ -542,15 +549,34 @@ nexus-app/
 │   └── seed.ts           # Demo seed script
 ├── src/
 │   ├── app/
-│   │   ├── (dashboard)/    # Shared shell for all product routes
-│   │   │   ├── layout.tsx  # Providers + AppShell + RouteBridge
-│   │   │   ├── page.tsx    # Overview (/)
-│   │   │   ├── services/   # /services and /services/[slug]
-│   │   │   ├── deployments/# /deployments and /deployments/[ref]
-│   │   │   ├── incidents/  # /incidents and /incidents/[ref]
-│   │   │   ├── about/      # Recruiter, case study, Q&A, ADRs
-│   │   │   └── …           # observability, performance, flags, etc.
+│   │   ├── (marketing)/    # Public site: /, /features, /pricing, /about, /contact, …
+│   │   │   ├── layout.tsx  # Public header + footer
+│   │   │   ├── page.tsx    # Home page
+│   │   │   ├── features/   # Product feature tour
+│   │   │   ├── pricing/    # Plans and comparison table
+│   │   │   ├── about/      # Mission, values, team
+│   │   │   ├── contact/    # Contact form + response channels
+│   │   │   ├── security/   # Trust center
+│   │   │   ├── changelog/  # Release notes
+│   │   │   └── legal/      # Privacy policy and terms
+│   │   ├── (auth)/         # Unauthenticated auth pages
+│   │   │   ├── login/      # /login
+│   │   │   ├── signup/     # /signup
+│   │   │   ├── forgot-password/
+│   │   │   ├── reset-password/
+│   │   │   └── verify-email/
+│   │   ├── (dashboard)/    # Authenticated product shell
+│   │   │   ├── layout.tsx  # Server auth gate + Providers + AppShell
+│   │   │   └── dashboard/  # All product routes live under /dashboard/*
+│   │   │       ├── page.tsx      # Overview (/dashboard)
+│   │   │       ├── services/     # /dashboard/services and [slug]
+│   │   │       ├── deployments/  # /dashboard/deployments and [ref]
+│   │   │       ├── incidents/    # /dashboard/incidents and [ref]
+│   │   │       ├── settings/     # Account security and sessions
+│   │   │       └── …             # observability, performance, flags, etc.
 │   │   ├── api/          # API routes (route handlers)
+│   │   │   ├── auth/     # signup, login, logout, session, password, verify
+│   │   │   ├── contact/  # Marketing contact form
 │   │   │   ├── ai/chat/  # AI assistant endpoint
 │   │   │   ├── services/ # Service catalog
 │   │   │   ├── deployments/
@@ -565,16 +591,19 @@ nexus-app/
 │   │   │   ├── knowledge/
 │   │   │   ├── docs/
 │   │   │   ├── bootstrap/
-│   │   │   ├── session/
 │   │   │   └── route.ts  # Health check
 │   │   ├── globals.css
 │   │   ├── layout.tsx    # Root layout + global SEO defaults
-│   │   ├── sitemap.ts    # Route-level sitemap
+│   │   ├── sitemap.ts    # Public-route sitemap
 │   │   ├── robots.ts     # Crawler rules
 │   │   └── not-found.tsx # Branded 404
+│   ├── proxy.ts          # Edge request guard (Next.js 16 proxy convention)
 │   ├── components/
 │   │   ├── ui/           # shadcn/ui components (48 files)
-│   │   ├── shell/        # App shell (sidebar, command palette)
+│   │   ├── shell/        # App shell (sidebar, command palette, verify banner)
+│   │   ├── auth/         # Login, signup and password forms
+│   │   ├── marketing/    # Public site header, footer, contact form
+│   │   ├── settings/     # Account profile, password and session UI
 │   │   └── shared/       # Shared utilities (kit.tsx)
 │   ├── features/         # Feature views (12 domains)
 │   │   ├── overview/     # Dashboard
@@ -591,6 +620,14 @@ nexus-app/
 │   │   └── company/      # Recruiter, case study, ADRs
 │   ├── hooks/            # Custom React hooks
 │   ├── lib/              # Shared libraries (api, db, utils, types)
+│   │   ├── session.ts    # Server-side sessions (getSession/requireSession)
+│   │   ├── password.ts   # scrypt hashing and verification
+│   │   ├── api-auth.ts   # API session + permission helpers
+│   │   ├── auth-schemas.ts
+│   │   ├── rate-limit.ts # Fixed-window auth throttling
+│   │   ├── mailer.ts     # Verification/reset email delivery
+│   │   ├── rbac.ts       # Role → permission matrix
+│   │   └── marketing-content.ts # Public site copy and data
 │   ├── providers/        # React providers
 │   ├── server/           # Server-side logic
 │   │   ├── ai.ts         # AI provider
@@ -617,9 +654,17 @@ nexus-app/
 - **API routes** are thin — business logic lives in `src/server/`
 - **Feature flags** follow the model in ADR-008 (enabled, rollout, targeting rules, audit trail)
 
-### Persona Switching
+### Accounts and Authentication
 
-Press `Ctrl/Cmd + Shift + P` in the app to switch demo personas (Mohammad, Sarah, Alex, Emma, etc.). Each persona has different roles and permissions per ADR-006.
+NEXUS uses real server-side authentication, not client-side persona switching:
+
+- **Passwords** are hashed with `scrypt` and a per-user salt (`src/lib/password.ts`).
+- **Sessions** are opaque random tokens stored in the `AuthSession` table; only the SHA-256 hash is persisted. The `nexus_session` cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production.
+- **Authorization** is enforced on the server. `requireSession()` and `assertCan()`/`hasPermission()` (see `src/lib/api-auth.ts` and `src/lib/rbac.ts`) guard every product API. The UI only mirrors those decisions.
+- **Request proxy** (`src/proxy.ts`) performs fast cookie-presence redirects for `/dashboard/*` and rejects unauthenticated `/api/*` calls, while `(dashboard)/layout.tsx` validates the session authoritatively.
+- **Account lifecycle** covers signup, email verification, login/logout, forgot/reset password, password change, profile updates and per-device session revocation on `/dashboard/settings`.
+
+Seeded demo accounts share the password `nexus-demo`; sign in as `mohammad@acme.dev` to explore the full workspace. In development, verification and reset links are printed to the server log and returned by the API (set `AUTH_EXPOSE_LINKS=true` to expose them outside development).
 
 ---
 
@@ -632,6 +677,7 @@ The Prisma schema (`prisma/schema.prisma`) defines 30+ models across these domai
 | Domain | Models |
 |--------|--------|
 | Identity | Organization, Team, User, Membership |
+| Authentication | AuthSession, AuthToken (email verification + password reset) |
 | Catalog | Repository, Service, Environment |
 | Delivery | Deployment, PipelineStage |
 | Observability | Metric, LogEntry, TraceSpan, PerformanceSnapshot |
@@ -640,6 +686,7 @@ The Prisma schema (`prisma/schema.prisma`) defines 30+ models across these domai
 | Architecture | ArchitectureNode, ArchitectureEdge |
 | Knowledge | Document, KnowledgeChunk |
 | Governance | AuditLog, Notification, SecurityEvent, Vulnerability |
+| Inbound | ContactMessage (marketing contact form) |
 | AI | AIConversation, AIMessage |
 | Analytics | DailyStat |
 
@@ -673,9 +720,28 @@ All API routes return JSON. Server errors return `{ error: "message" }` with app
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api` | Health check |
+| `GET` | `/api` | Public health/liveness probe |
 | `GET` | `/api/bootstrap` | Complete dashboard data (KPIs, trends, recent data) |
-| `POST` | `/api/session` | Persona switching for demo users |
+
+### Authentication
+
+All product endpoints require a valid session cookie and return `401` otherwise. Authentication endpoints are rate limited.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/auth/signup` | Create an account (auto signs in, sends verification) |
+| `POST` | `/api/auth/login` | Sign in and set the session cookie |
+| `POST` | `/api/auth/logout` | Revoke the current session |
+| `GET` | `/api/auth/session` | Current user, role and verification state |
+| `POST` | `/api/auth/forgot-password` | Request a single-use reset link |
+| `POST` | `/api/auth/reset-password` | Set a new password; revokes all sessions |
+| `POST` | `/api/auth/verify-email` | Consume an email verification token |
+| `POST` | `/api/auth/resend-verification` | Resend the verification email |
+| `GET` | `/api/auth/sessions` | List active sessions for the current user |
+| `DELETE` | `/api/auth/sessions` | Revoke another session by id |
+| `POST` | `/api/auth/change-password` | Change password (requires current password) |
+| `PATCH` | `/api/auth/profile` | Update name, title and profile fields |
+| `POST` | `/api/contact` | Public marketing contact form |
 
 ### Service Catalog
 
@@ -805,14 +871,24 @@ The `Caddyfile` configures:
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `DATABASE_URL` | Yes | - | Database connection string |
-| `NEXTAUTH_URL` | Yes | - | Next.js URL |
-| `Z_AI_API_KEY` | No | - | Z.ai API key for AI features |
 | `NEXT_PUBLIC_SITE_URL` | No | `http://localhost:3100` | Canonical origin used by metadata, sitemap and robots |
+| `AUTH_EXPOSE_LINKS` | No | - | `true` exposes verify/reset links outside development |
+| `Z_AI_API_KEY` | No | - | Z.ai API key for AI features |
 | `NODE_ENV` | No | `development` | Node environment |
 
 ---
 
 ## Testing
+
+### Auth and Route Smoke Test
+
+With the dev server running on port 3100, exercise the public site, authentication, route protection and API authorization end to end:
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts/smoke-auth.ps1
+```
+
+The script creates a disposable `qa+…` account, verifies the email token, checks the contact form, then cleans up after itself.
 
 ### Database Runtime Build Tests
 

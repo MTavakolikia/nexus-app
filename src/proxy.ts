@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
 const SESSION_COOKIE = 'nexus_session'
-const AUTH_ENTRY = ['/login', '/signup']
 
 /** API routes that must be reachable without a session. */
 const PUBLIC_API = new Set([
@@ -39,13 +38,10 @@ export function proxy(req: NextRequest) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
   }
 
-  if (hasSession && AUTH_ENTRY.includes(pathname)) {
-    const url = req.nextUrl.clone()
-    url.pathname = '/dashboard'
-    url.search = ''
-    return NextResponse.redirect(url)
-  }
-
+  // Auth pages are never redirected based on cookie presence here. A stale or
+  // expired cookie would otherwise bounce /login -> /dashboard -> /login
+  // forever. The login and signup pages validate the session server-side and
+  // redirect only when it is real.
   return NextResponse.next()
 }
 

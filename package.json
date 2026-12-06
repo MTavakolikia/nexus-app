@@ -1,7 +1,17 @@
 {
-  "name": "nextjs_tailwind_shadcn_ts",
+  "name": "nexus-app",
   "version": "0.2.1",
   "private": true,
+  "description": "AI-native engineering control plane for service catalog, deployments, observability, incidents and feature flags.",
+  "homepage": "https://github.com/MTavakolikia/nexus-app#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MTavakolikia/nexus-app.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MTavakolikia/nexus-app/issues"
+  },
+  "license": "MIT",
   "scripts": {
     "dev": "node scripts/log.mjs dev.log next dev -p 3100",
     "build": "next build && node scripts/copy-standalone.mjs",

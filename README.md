@@ -13,6 +13,7 @@ NEXUS brings your service catalog, deployments, observability, incidents, featur
 [![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE)
+[![GitHub](https://img.shields.io/badge/GitHub-MTavakolikia%2Fnexus--app-181717?logo=github&logoColor=white)](https://github.com/MTavakolikia/nexus-app)
 
 [Quick start](#quick-start) · [What's inside](#whats-inside) · [Architecture](#architecture) · [API](#api-reference) · [Troubleshooting](#troubleshooting)
 
@@ -76,7 +77,7 @@ NEXUS treats the **service** as the unit of context. Delivery, runtime, reliabil
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/anomalyco/nexus-app.git
+git clone https://github.com/MTavakolikia/nexus-app.git
 cd nexus-app
 npm install
 ```

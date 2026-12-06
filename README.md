@@ -71,7 +71,7 @@ NEXUS treats the **service** as the unit of context. Delivery, runtime, reliabil
 - **npm 10+** (or pnpm 9+)
 - **SQLite** for the default development setup — no server required
 - **PostgreSQL 16+** only if you want the production-shaped database
-- **A Z.ai API key** only if you want live AI replies; the assistant falls back to a deterministic provider without one
+- **An OpenAI-compatible API key** only if you want live AI replies; without one the assistant falls back to a deterministic provider
 
 ### 1. Clone and install
 
@@ -92,8 +92,10 @@ DATABASE_URL="file:./dev.db"
 # Canonical origin used by metadata, sitemap and robots
 NEXT_PUBLIC_SITE_URL="http://localhost:3100"
 
-# Optional — live AI assistant
-# Z_AI_API_KEY="your-api-key-here"
+# Optional — live AI assistant (any OpenAI-compatible endpoint)
+# AI_API_KEY="your-api-key-here"
+# AI_BASE_URL="https://api.openai.com/v1"
+# AI_MODEL="gpt-4o-mini"
 ```
 
 > [!NOTE]
@@ -152,6 +154,51 @@ Nine product modules, one shared identity. Here is the short version:
 
 There are also two supporting surfaces: **Security** (`/dashboard/security`) for vulnerabilities and events, and **Productivity** (`/dashboard/productivity`) for DORA-style delivery metrics. The **Design System** route (`/dashboard/design-system`) is a living reference for the UI primitives.
 
+```mermaid
+flowchart LR
+    subgraph Identity["Shared identity"]
+        S["Service<br/>checkout-web"]
+    end
+
+    subgraph Ship["Ship"]
+        D["Deployments<br/>pipelines + rollback"]
+        F["Feature flags<br/>rollouts + audit"]
+    end
+
+    subgraph Run["Run"]
+        O["Observability<br/>metrics · logs · traces"]
+        P["Performance<br/>Web Vitals"]
+        I["Incidents<br/>timeline + postmortem"]
+    end
+
+    subgraph Know["Know"]
+        A["Architecture<br/>dependency graph"]
+        K["Knowledge<br/>ADRs · runbooks"]
+        AI["AI assistant<br/>grounded answers"]
+    end
+
+    D --> S
+    F --> S
+    O --> S
+    P --> S
+    I --> S
+    A --> S
+    K --> S
+    AI --> S
+    AI -. cites .-> D
+    AI -. cites .-> I
+    AI -. cites .-> O
+
+    classDef hub fill:#3b82f6,color:#fff
+    classDef ship fill:#10b981,color:#fff
+    classDef run fill:#f59e0b,color:#000
+    classDef know fill:#8b5cf6,color:#fff
+    class S hub
+    class D,F ship
+    class O,P,I run
+    class A,K,AI know
+```
+
 ### Delivery and reliability
 
 - **Nine-stage pipelines** — Install → Lint → Typecheck → Unit Tests → Integration Tests → E2E Tests → Security Scan → Build → Deploy.
@@ -187,7 +234,7 @@ The assistant is deliberately boring about trust: it can only use the tools it i
 | `searchKnowledge` | ADRs, runbooks and postmortems (RAG) |
 | `getArchitecture` | The service dependency graph |
 
-Without `Z_AI_API_KEY`, the assistant uses a deterministic local provider. The UI stays fully explorable; only the prose becomes canned.
+The assistant supports any OpenAI-compatible chat endpoint through `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL`. Without a key it uses a deterministic local provider, so the UI stays fully explorable and the demo never depends on an external service.
 
 ---
 
@@ -251,7 +298,7 @@ flowchart LR
         RSC["Server Components"]
         API["Route handlers<br/>/api/*"]
         Auth["Auth<br/>sessions + RBAC"]
-        AI["AI provider<br/>Z.ai + fallback"]
+        AI["AI provider<br/>OpenAI-compatible + fallback"]
         Queries["src/server<br/>queries + deploy engine"]
     end
 
@@ -261,7 +308,7 @@ flowchart LR
         Postgres["PostgreSQL + pgvector<br/>production"]
     end
 
-    ZAI["Z.ai API"]
+    LLM["AI endpoint<br/>(optional)"]
 
     UI --> Query
     UI --> Store
@@ -271,7 +318,7 @@ flowchart LR
     RSC --> API
     API --> Auth
     API --> AI
-    AI --> ZAI
+    AI --> LLM
     API --> Queries
     Queries --> Prisma
     Prisma --> SQLite
@@ -285,7 +332,7 @@ flowchart LR
     class UI,Query,Store client
     class Proxy,Gate,RSC,API,Auth,AI,Queries server
     class Prisma,SQLite,Postgres data
-    class ZAI external
+    class LLM external
 ```
 
 ### Anatomy of a request
@@ -366,7 +413,7 @@ Two rules make this predictable:
 
 | Concern | Tool |
 |---|---|
-| AI provider | Z.ai API, with a deterministic local fallback |
+| AI provider | Any OpenAI-compatible chat API, with a deterministic local fallback |
 | Markdown editor | @mdxeditor/editor |
 | Utilities | uuid, date-fns |
 
@@ -380,7 +427,10 @@ NEXUS reads configuration from `.env` in the project root.
 |---|---|---|---|
 | `DATABASE_URL` | **Yes** | — | Database connection string |
 | `NEXT_PUBLIC_SITE_URL` | No | `http://localhost:3100` | Canonical origin used by metadata, sitemap and robots |
-| `Z_AI_API_KEY` | No | — | Enables live AI replies; without it the deterministic provider is used |
+| `AI_API_KEY` | No | — | Enables live AI replies through an OpenAI-compatible endpoint |
+| `AI_BASE_URL` | No | `https://api.openai.com/v1` | Base URL of the chat completions endpoint |
+| `AI_MODEL` | No | `gpt-4o-mini` | Model name sent to the endpoint |
+| `NEXUS_AI_PROVIDER` | No | auto | Set to `mock` to always use the deterministic provider |
 | `AUTH_EXPOSE_LINKS` | No | — | Set to `true` to return verification/reset links outside development |
 | `DEMO_LOGIN_ENABLED` | No | on in development | Shows the one-click role accounts on the login screen |
 | `DEMO_LOGIN_ACCOUNTS` | No | seeded roles | Comma-separated emails to show, in order |
@@ -417,6 +467,19 @@ If you change `DEMO_PASSWORD`, run `npm run db:backfill-auth` afterwards so exis
 - **Authorization** is enforced server-side. `requireSession()`, `assertCan()` and `hasPermission()` guard product APIs; the UI only reflects those decisions.
 - **Rate limits** apply to login, signup and password-reset endpoints.
 - **Account lifecycle** covers signup, email verification, login, logout, forgot/reset password, password change, profile updates and per-device session revocation on `/dashboard/settings`.
+
+```mermaid
+flowchart TD
+    R["Incoming request"] --> P{"proxy.ts<br/>session cookie present?"}
+    P -- "no" --> L["Redirect to /login"]
+    P -- "yes" --> G["(dashboard) layout<br/>getSession() against DB"]
+    G -- "invalid or expired" --> L
+    G -- "valid" --> S["requireSession()"]
+    S --> C{"assertCan(permission)?"}
+    C -- "no" --> F["403 Forbidden"]
+    C -- "yes" --> Q["Query data and render"]
+    Q --> A["Audit log when the action mutates state"]
+```
 
 ### The eight roles
 
@@ -805,7 +868,7 @@ A production-shaped setup usually looks like this:
 
 1. Set `DATABASE_URL` to PostgreSQL with pgvector enabled.
 2. Set `NEXT_PUBLIC_SITE_URL` to the real public origin.
-3. Set `Z_AI_API_KEY` if you want live AI replies.
+3. Set `AI_API_KEY` (and optionally `AI_BASE_URL` / `AI_MODEL`) if you want live AI replies.
 4. Set `DEMO_LOGIN_ENABLED="false"` — it is already off by default in production.
 5. Run migrations with `npm run db:migrate` rather than `db:push`.
 6. Serve the standalone build behind Caddy or your platform's proxy.
@@ -844,7 +907,7 @@ Stop the previous dev server, or start on another port with `npx next dev -p 310
 <details>
 <summary><strong>The AI assistant answers with canned text</strong></summary>
 
-That is the deterministic fallback. Add `Z_AI_API_KEY` to `.env` and restart to use the live provider.
+That is the deterministic fallback. Add `AI_API_KEY` (and optionally `AI_BASE_URL` / `AI_MODEL`) to `.env` and restart to use the live provider.
 </details>
 
 <details>
@@ -898,7 +961,7 @@ Released under the [MIT License](LICENSE).
 
 <div align="center">
 
-**Built with care using Next.js, Prisma, shadcn/ui, Tailwind CSS, framer-motion and Z.ai.**
+**Built with care using Next.js, Prisma, shadcn/ui, Tailwind CSS and framer-motion.**
 
 If NEXUS helps you see your systems more clearly, a star is appreciated.
 

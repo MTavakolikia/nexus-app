@@ -1,6 +1,9 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { LoginForm } from '@/components/auth/login-form'
+import { getDemoAccounts } from '@/lib/demo-accounts'
+import { getSession } from '@/lib/session'
 import { pageMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = pageMetadata({
@@ -10,10 +13,17 @@ export const metadata: Metadata = pageMetadata({
   noIndex: true,
 })
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  // Authoritative check: a stale cookie must not bounce the user away from the
+  // sign-in screen, but a real session should skip it.
+  const session = await getSession()
+  if (session) redirect('/dashboard')
+
+  const demoAccounts = await getDemoAccounts()
+
   return (
     <Suspense fallback={<div className="h-72 animate-pulse rounded-lg bg-muted/30" />}>
-      <LoginForm />
+      <LoginForm demoAccounts={demoAccounts} />
     </Suspense>
   )
 }

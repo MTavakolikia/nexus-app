@@ -29,8 +29,14 @@ function New-Client {
   return [System.Net.Http.HttpClient]::new($h)
 }
 
-function Get-Path($client, $path) {
-  $r = $client.GetAsync("$base$path").Result
+function Get-Path($client, $path, $cookie = '') {
+  if ($cookie) {
+    $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get, "$base$path")
+    $req.Headers.Add('Cookie', $cookie)
+    $r = $client.SendAsync($req).Result
+  } else {
+    $r = $client.GetAsync("$base$path").Result
+  }
   $b = $r.Content.ReadAsStringAsync().Result
   $loc = ''
   if ($null -ne $r.Headers.Location) { $loc = $r.Headers.Location.ToString() }
@@ -79,9 +85,15 @@ Check 'login page copy' ($loginPage.Body -match 'Welcome back')
 $signupPage = Get-Path $anon '/signup'
 Check 'GET /signup -> 200' ($signupPage.Status -eq 200) $signupPage.Status
 Check 'signup page copy' ($signupPage.Body -match 'Create your account')
+Check 'login lists demo accounts' (($loginPage.Body -match 'viewer@acme.dev') -and ($loginPage.Body -match 'root@acme.dev'))
 
 Write-Output ''
 Write-Output '--- Route protection ---'
+$staleLogin = Get-Path $anon '/login' 'nexus_session=stale-invalid-token'
+Check 'stale cookie can still load /login' ($staleLogin.Status -eq 200) $staleLogin.Status
+$staleDash = Get-Path $anon '/dashboard' 'nexus_session=stale-invalid-token'
+Check 'stale cookie bounces /dashboard once' (($staleDash.Status -eq 302) -or ($staleDash.Status -eq 307)) $staleDash.Status
+Check 'stale redirect targets /login' ($staleDash.Location -match '/login') $staleDash.Location
 $dashAnon = Get-Path $anon '/dashboard'
 Check 'anon /dashboard redirects' (($dashAnon.Status -eq 302) -or ($dashAnon.Status -eq 307)) $dashAnon.Status
 Check 'redirect targets /login with next' (($dashAnon.Location -match '/login') -and ($dashAnon.Location -match 'next')) $dashAnon.Location
@@ -113,6 +125,26 @@ $logout = Post-Json $user '/api/auth/logout' @{}
 Check 'POST /api/auth/logout -> 200' ($logout.Status -eq 200) $logout.Status
 $dashAfterLogout = Get-Path $user '/dashboard'
 Check 'post-logout /dashboard redirects' (($dashAfterLogout.Status -eq 302) -or ($dashAfterLogout.Status -eq 307)) $dashAfterLogout.Status
+
+Write-Output ''
+Write-Output '--- Role-based access ---'
+$viewer = New-Client
+$viewerLogin = Post-Json $viewer '/api/auth/login' @{ email = 'viewer@acme.dev'; password = 'nexus-demo'; remember = $false }
+Check 'viewer can sign in' ($viewerLogin.Status -eq 200) ($viewerLogin.Status.ToString() + ' ' + $viewerLogin.Body)
+$viewerSession = Get-Path $viewer '/api/auth/session'
+Check 'viewer session is USER' ($viewerSession.Body -match '"role":"USER"') $viewerSession.Body
+$viewerSecurity = Get-Path $viewer '/api/security'
+Check 'viewer is denied /api/security (403)' ($viewerSecurity.Status -eq 403) $viewerSecurity.Status
+$viewerServices = Get-Path $viewer '/api/services'
+Check 'viewer can read services' ($viewerServices.Status -eq 200) $viewerServices.Status
+$null = Post-Json $viewer '/api/auth/logout' @{}
+
+$root = New-Client
+$rootLogin = Post-Json $root '/api/auth/login' @{ email = 'root@acme.dev'; password = 'nexus-demo'; remember = $false }
+Check 'super admin can sign in' ($rootLogin.Status -eq 200) ($rootLogin.Status.ToString() + ' ' + $rootLogin.Body)
+$rootSecurity = Get-Path $root '/api/security'
+Check 'super admin can read /api/security' ($rootSecurity.Status -eq 200) $rootSecurity.Status
+$null = Post-Json $root '/api/auth/logout' @{}
 
 Write-Output ''
 Write-Output '--- Signup + email verification ---'

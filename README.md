@@ -507,10 +507,15 @@ npm run db:seed
 # Backfill credentials for users created before real auth existed
 # (safe to re-run; only touches users without a password hash)
 npm run db:backfill-auth
+
+# Add demo accounts for the USER and SUPER_ADMIN roles (safe to re-run)
+npm run db:seed-roles
 ```
 
-> **Demo sign-in**: seeded users share the password `nexus-demo`.
-> The primary account is `mohammad@acme.dev` (Team Lead).
+> **Demo sign-in**: seeded users share the password `nexus-demo` (override with
+> `DEMO_PASSWORD`). The primary account is `mohammad@acme.dev` (Team Lead).
+> In development the login screen lists one-click accounts for every role; the
+> list is controlled by `DEMO_LOGIN_ENABLED` / `DEMO_LOGIN_ACCOUNTS` in `.env`.
 
 ### Development Server
 
@@ -534,6 +539,7 @@ The server runs with logging output to `dev.log`. Open [http://localhost:3100](h
 | `npm run db:migrate` | Run database migrations |
 | `npm run db:reset` | Reset database with migrations |
 | `npm run db:seed` | Seed database with demo data |
+| `npm run db:seed-roles` | Add demo accounts for USER and SUPER_ADMIN roles |
 | `npm run db:backfill-auth` | Backfill demo credentials for existing users |
 
 ---
@@ -665,6 +671,23 @@ NEXUS uses real server-side authentication, not client-side persona switching:
 - **Account lifecycle** covers signup, email verification, login/logout, forgot/reset password, password change, profile updates and per-device session revocation on `/dashboard/settings`.
 
 Seeded demo accounts share the password `nexus-demo`; sign in as `mohammad@acme.dev` to explore the full workspace. In development, verification and reset links are printed to the server log and returned by the API (set `AUTH_EXPOSE_LINKS=true` to expose them outside development).
+
+#### Testing different access levels
+
+The login screen shows one-click demo accounts for each seeded role (when `DEMO_LOGIN_ENABLED` is on, which is the default outside production):
+
+| Account | Role | Typical access |
+|---------|------|----------------|
+| `viewer@acme.dev` | USER | Read-only across the product |
+| `priya@acme.dev` | DEVELOPER | Read + create deployments/flags |
+| `jonas@acme.dev` | ENGINEER | Resolve incidents and edit flags |
+| `mohammad@acme.dev` | TEAM_LEAD | Service writes, audit access |
+| `alex@acme.dev` | ADMIN | User management |
+| `sarah@acme.dev` | PLATFORM_ADMIN | Full platform + security |
+| `emma@acme.dev` | SECURITY_ADMIN | Security management |
+| `root@acme.dev` | SUPER_ADMIN | Everything |
+
+`viewer@` and `root@` are added by `npm run db:seed-roles`. Choose which accounts appear (and in what order) with `DEMO_LOGIN_ACCOUNTS` in `.env`, or turn the panel off with `DEMO_LOGIN_ENABLED="false"`. The shared password is `DEMO_PASSWORD` (default `nexus-demo`). Changing `DEMO_PASSWORD` requires re-seeding or running `npm run db:backfill-auth`.
 
 ---
 
@@ -873,6 +896,9 @@ The `Caddyfile` configures:
 | `DATABASE_URL` | Yes | - | Database connection string |
 | `NEXT_PUBLIC_SITE_URL` | No | `http://localhost:3100` | Canonical origin used by metadata, sitemap and robots |
 | `AUTH_EXPOSE_LINKS` | No | - | `true` exposes verify/reset links outside development |
+| `DEMO_LOGIN_ENABLED` | No | on in dev | Show one-click demo accounts on the login screen |
+| `DEMO_PASSWORD` | No | `nexus-demo` | Shared password for seeded demo accounts |
+| `DEMO_LOGIN_ACCOUNTS` | No | seeded roles | Comma-separated emails to show on the login screen |
 | `Z_AI_API_KEY` | No | - | Z.ai API key for AI features |
 | `NODE_ENV` | No | `development` | Node environment |
 

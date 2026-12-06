@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed-roles": "tsx scripts/seed-demo-roles.ts",
     "db:backfill-auth": "tsx scripts/backfill-auth.ts"
   },
   "prisma": {

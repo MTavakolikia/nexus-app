@@ -6,7 +6,7 @@ const COST = 16384
 const BLOCK = 8
 const PARALLEL = 1
 
-export const DEMO_PASSWORD = 'nexus-demo'
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD?.trim() || 'nexus-demo'
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16)

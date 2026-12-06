@@ -1,995 +1,905 @@
-# NEXUS — AI-Native Engineering Control Plane
+<div align="center">
 
-> **Build. Ship. Observe. Improve.** — A full-featured internal developer platform for modern engineering teams, powered by AI.
+# NEXUS
 
-[![Release](https://img.shields.io/github/v/release/anomalyco/nexus-app)](https://github.com/anomalyco/nexus-app/releases)
-[![License](https://img.shields.io/github/license/anomalyco/nexus-app)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178c6?logo=typescript)](https://www.typescriptlang.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-16.0-000000?logo=nextdotjs)](https://nextjs.org/)
-[![Prisma](https://img.shields.io/badge/Prisma-6.0-2D3749?logo=prisma)](https://www.prisma.io/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4.0-06B6D4?logo=tailwindcss)](https://tailwindcss.com/)
-[![Zustand](https://img.shields.io/badge/Zustand-5.0-764abc?logo=redux)](https://zustand-demo.js.org/)
-[![TanStack Query](https://img.shields-IO50-4688?logo=reactquery)](https://tanstack.sh/query/latest)
-[![Zod](https://img.shields.io/badge/Zod-4.0-4b78e3?logo=zod)](https://zod.dev/)
+### The engineering control plane that keeps context in one place
+
+**Build. Ship. Observe. Improve.**
+
+NEXUS brings your service catalog, deployments, observability, incidents, feature flags and an evidence-grounded AI assistant onto a single service identity — so your team stops stitching tools together during the moments that matter most.
+
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![License](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE)
+
+[Quick start](#quick-start) · [What's inside](#whats-inside) · [Architecture](#architecture) · [API](#api-reference) · [Troubleshooting](#troubleshooting)
+
+</div>
 
 ---
 
-## Table of Contents
+## Table of contents
 
-- [Overview](#overview)
-- [Features](#features)
+- [Why NEXUS](#why-nexus)
+- [Quick start](#quick-start)
+- [What's inside](#whats-inside)
+- [The golden demo](#the-golden-demo)
 - [Architecture](#architecture)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Development](#development)
-- [Database](#database)
-- [API Reference](#api-reference)
-- [State Management](#state-management)
+- [Tech stack](#tech-stack)
+- [Configuration](#configuration)
+- [Accounts, roles and security](#accounts-roles-and-security)
+- [Database and seed data](#database-and-seed-data)
+- [Routes](#routes)
+- [API reference](#api-reference)
+- [State management](#state-management)
+- [Project structure](#project-structure)
+- [Scripts](#scripts)
+- [Testing and quality](#testing-and-quality)
 - [Deployment](#deployment)
-- [Testing](#testing)
-- [Documentation](#documentation)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
 - [License](#license)
 
 ---
 
-## Overview
+## Why NEXUS
 
-NEXUS is a unified **Engineering Control Plane** designed for engineering teams that need to ship, observe, and improve software at scale. It combines service cataloging, deployment orchestration, observability, incident response, feature flagging, and an **AI engineering assistant** into a single cohesive interface.
+Most engineering organisations already have the data they need. What they lack is **correlation**. A deploy lives in CI, a latency spike lives in APM, an incident lives in a pager tool, and the explanation lives in a document that nobody can find at 2 a.m.
 
-### Key Scenarios
+NEXUS treats the **service** as the unit of context. Delivery, runtime, reliability, security and knowledge all attach to the same identity. Humans get one coherent workspace; the AI assistant gets grounded evidence; leadership gets numbers that reflect reality instead of dashboard theatre.
 
-- **On-call engineer**: Correlate a latency spike across metrics → logs → traces → incident timeline in one click
-- **Product manager**: Track DORA metrics, feature flag rollouts, and release health across environments
-- **Platform engineer**: Manage the service catalog, enforce deployment gates, and respond to incidents with AI assistance
-- **Security engineer**: Audit permissions, review vulnerabilities, and investigate security events
+| If you are… | NEXUS gives you… |
+|---|---|
+| **An on-call engineer** | One click from a latency spike to the deploy, trace, log line and incident timeline behind it |
+| **A platform engineer** | A live service catalog, deployment gates and a dependency graph you can actually navigate |
+| **A product or engineering manager** | DORA metrics, rollout control and release health without chasing five dashboards |
+| **A security engineer** | Server-enforced RBAC, an audit trail and a clear view of vulnerabilities and security events |
+| **A new teammate** | A seeded, realistic workspace that explains how the whole system fits together |
 
----
-
-## Features
-
-### 🏗️ Service Catalog
-
-Maintain a real-time catalog of all services. Each service entry tracks:
-
-- Health status (healthy / degraded / down)
-- Language, framework, tier classification
-- Team ownership with contact information
-- Linked repository with build status and open PRs
-
-[View the services API](src/app/api/services/route.ts) · [Service types](src/lib/types.ts)
-
-### 🚀 Deployments
-
-Full CI/CD pipeline visualization:
-
-- **8-stage pipelines**: Install → Lint → Typecheck → Unit Tests → Integration Tests → E2E Tests → Security Scan → Build → Deploy
-- **SSE streaming** for live pipeline progress updates
-- **Bundle size analysis** with delta tracking
-- **One-click rollbacks** with automatic version pinning
-
-[Deployment API](src/app/api/deployments/route.ts) · [Deploy engine](src/server/deploy-engine.ts)
-
-### 📊 Observability
-
-Unified observability dashboard:
-
-- **Metrics**: Requests, error rate, p95 latency, availability (7-day trends)
-- **Logs**: Structured log search with level and service filtering
-- **Traces**: Distributed trace visualization with span detail and bottleneck detection
-
-[Observability API](src/app/api/observability/route.ts)
-
-### ⚠️ Incidents
-
-Incident management with AI assistance:
-
-- **Severity-based routing** (SEV-1 through SEV-4)
-- **Interactive timeline** with event, alert, signal, analysis, and recovery markers
-- **AI-generated postmortems** with summary, impact, root cause, resolution, lessons learned, and actionable follow-ups
-
-[Incidents API](src/app/api/incidents/route.ts)
-
-### 🏁 Feature Flags
-
-Progressive delivery with full auditability:
-
-- **Percentage rollouts** with regional and team targeting rules
-- **Full audit trail** for every flag mutation (who, what, when, why)
-- **Optimistic updates** with rollback on failure
-
-[Flags API](src/app/api/flags/route.ts)
-
-### 🧭 Architecture Diagram
-
-Interactive service dependency graph powered by XY Flow:
-
-- Visualizes service nodes, tech stacks, and dependency edges
-- Click-to-drill into service details
-
-[Architecture API](src/app/api/architecture/route.ts) · [Architecture view](src/features/architecture/architecture-view.tsx)
-
-### 🤖 AI Engineering Assistant
-
-Z.ai-powered copilot with scoped tool access:
-
-- **getService** — Retrieve service details by slug
-- **listDeployments** — Query deployments with filtering
-- **getMetrics** — Fetch metrics for a service
-- **getIncidents** — Retrieve incidents with severity filtering
-- **getPerformanceData** — Get web vitals and performance data
-- **searchKnowledge** — RAG search over ADRs, runbooks, and postmortems
-- **getArchitecture** — Retrieve the service dependency graph
-
-[AI chat API](src/app/api/ai/chat/route.ts) · [AI provider](src/server/ai.ts)
+> [!TIP]
+> The fastest way to understand NEXUS is to run it locally and open the seeded demo. It ships with a complete incident story — deploy, regression, rollback, postmortem — so every screen has something meaningful to show.
 
 ---
 
-## Architecture
-
-### System Flow
-
-```mermaid
-flowchart TB
-    subgraph "Client Layer (Next.js 16)"
-        Browser["Browser / Client"]
-        SW["Service Worker Cache"]
-    end
-
-    subgraph "App Shell"
-        Layout["Root Layout<br/>(Geist fonts, dark mode)"]
-        Page["Page.tsx<br/>AppShell + ViewRouter"]
-        Shell["AppShell<br/>Sidebar + Header"]
-        Palette["Command Palette<br/>(Cmd/Ctrl + K)"]
-    end
-
-    subgraph "State Management"
-        Zustand["Zustand Store<br/>UI State Only"]
-        TanStack["TanStack Query<br/>Server State Cache"]
-    end
-
-    subgraph "Component Layers"
-        Features["Feature Views<br/>(12 domains)"]
-        UI["shadcn/ui<br/>(48 components)"]
-    end
-
-    subgraph "Server Layer"
-        API["API Routes<br/>(Route Handlers)"]
-        ServerAI["src/server/ai.ts<br/>AI Provider (Z.ai)"]
-        ServerQ["src/server/queries.ts<br/>Data Queries"]
-        Deploy["src/server/deploy-engine.ts<br/>Pipeline Simulation"]
-        Prisma["Prisma Client"]
-    end
-
-    subgraph "Data Layer"
-        SQLite["SQLite<br/>(dev / demo)"]
-        Postgres["PostgreSQL + pgvector<br/>(production)"]
-        Seed["Seed Script<br/>(golden-demo dataset)"]
-    end
-
-    subgraph "External Services"
-        ZAI["Z.ai API<br/>(LLM + Tools)"]
-        Caddy["Caddy Reverse Proxy<br/>(port 81)"]
-    end
-
-    Browser -->|GET /| Layout
-    Layout --> Page
-    Page --> Shell
-    Shell --> Features
-    Features --> UI
-    Features -->|fetch| TanStack
-    TanStack -->|query| API
-    TanStack -->|persist| Zustand
-    Zustand -->|subscribe| UI
-    Features -->|Cmd+K| Palette
-
-    API --> ServerAI
-    API --> ServerQ
-    API --> Deploy
-    ServerAI -->|tools + Zod| ZAI
-    ServerQ --> Prisma
-    Deploy -->|SSE streaming| API
-
-    Prisma --> SQLite
-    Prisma -->|pgvector| Postgres
-    Seed --> SQLite
-    Caddy -->|proxy :81 -> :3000| Browser
-
-    classDef client fill:#3b82f6,color:#fff
-    classDef server fill:#10b981,color:#fff
-    classDef data fill:#f59e0b,color:#fff
-    classDef external fill:#ef4444,color:#fff
-
-    class Browser,Layout,Page,Shell,Palette,Zustand,TanStack,Features,UI client
-    class API,ServerAI,ServerQ,Deploy,Prisma server
-    class SQLite,Postgres,Seed data
-    class ZAI,Caddy external
-```
-
-### Data Flow
-
-```mermaid
-sequenceDiagram
-    participant User as User (Browser)
-    participant App as App Shell
-    participant Q as TanStack Query
-    participant API as API Routes
-    participant DB as Database
-    participant AI as Z.ai API
-
-    User->>App: Navigate to Services view
-    App->>Q: query(['services'])
-    Q->>API: GET /api/services?team=payments
-    API->>DB: SELECT * FROM Service WHERE teamId = ?
-    DB-->>API: Service[]
-    API-->>Q: { services: [...] }
-    Q-->>App: Render services list
-
-    User->>App: Click service → "checkout-api"
-    App->>Q: query(['service', 'checkout-api'])
-    Q->>API: GET /api/services/checkout-api
-    API->>DB: SELECT ... with relations
-    DB-->>API: ServiceDetail
-    API-->>Q: { service, metrics, deployments }
-    Q-->>App: Render ServiceDetailView
-
-    User->>App: Click "Deploy" button
-    App->>API: POST /api/deployments
-    API->>Deploy: createDeployment(...)
-    Deploy-->>API: { ref: "DPL-1050" }
-    API-->>App: Redirect to /deployments/DPL-1050
-
-    App->>API: GET /api/deployments/DPL-1050/stream
-    API->>Q: Subscribe to SSE
-    loop Every stage completion
-        Q->>App: { stage: "Build", status: "PASSED" }
-        App->>UI: Update pipeline visualization
-    end
-    Q-->>App: Stream complete
-
-    User->>App: Open AI Assistant
-    App->>AI: POST /api/ai/chat
-    AI->>AI: Tool selection + execution
-    AI->>API: getService("checkout-api") → Zod validated
-    AI->>API: getMetrics("checkout-api") → Zod validated
-    AI-->>API: Combined context
-    API->>AI: Scoped results (no secrets)
-    AI-->>App: Answer + toolTrace + sources
-```
-
-### Incident Investigation Flow
-
-```mermaid
-graph TD
-    Alert["SLO Alert Fires<br/>p95 latency exceeded"] --> Incident["Incident Created<br/>INC-1042 SEV-2"]
-    Incident --> Timeline["Timeline Populated<br/>by on-call + AI"]
-    Incident --> Deploy["Deployment Linked<br/>DPL-1042 checkout-web v3.18.2"]
-    Deploy --> Perf["Perf Regressions<br/>LCP +241ms, Bundle +183KB"]
-    Deploy --> Logs["Logs Analyzed<br/>Sync beacon flush error"]
-    Deploy --> Traces["Traces Inspected<br/>tr_9f2a bottleneck"]
-    Logs --> RCA["Root Cause Found<br/>analytics-client@4.1.0 sync flush"]
-    Traces --> RCA
-    Perf --> RCA
-    RCA --> Action["Rollback Initiated<br/>DPL-1043 to v3.18.1"]
-    Action --> Recovery["Metrics Recovered<br/>p95 148ms, err 0.14%"]
-    Recovery --> Resolved["Incident Resolved<br/>Postmortem drafted by AI"]
-    Resolved --> Postmortem["Postmortem Published<br/>Actions assigned"]
-    Postmortem --> Audit["Audit Logged<br/>All actions tracked"]
-
-    style Alert fill:#fbbf24,color:#000
-    style Incident fill:#f97316,color:#fff
-    style RCA fill:#ef4444,color:#fff
-    style Recovery fill:#22c55e,color:#000
-    style Postmortem fill:#3b82f6,color:#fff
-    style Audit fill:#8b5cf6,color:#fff
-```
-
----
-
-### Tech Stack
-
-```mermaid
-flowchart LR
-    subgraph Core["Core Runtime"]
-        Next["Next.js 16<br/>App Router + Turbopack"]
-        Node["Node.js 22"]
-        TS["TypeScript 5"]
-        Tailwind["Tailwind CSS 4<br/>Semantic Tokens"]
-        Font["Geist / Geist Mono"]
-    end
-
-    subgraph Data["Data & State"]
-        Prisma["Prisma 6<br/>ORM"]
-        SQLite["SQLite<br/>dev/demo"]
-        Postgres["PostgreSQL<br/>+ pgvector<br/>production"]
-        TanStack["TanStack Query 5<br/>Server State"]
-        Zust["Zustand 5<br/>UI State"]
-        Zod["Zod 4<br/>Validation"]
-    end
-
-    subgraph UI["UI & UX"]
-        Shadcn["shadcn/ui<br/>(Radix UI)<br/>48 components"]
-        Icons["lucide-react"]
-        Charts["recharts"]
-        XY["@xyflow/react<br/>Graph Viz"]
-        Forms["react-hook-form<br/>+ resolvers"]
-        Toast["sonner"]
-        DnD["@dnd-kit"]
-        MD["react-markdown<br/>+ syntax-highlight"]
-    end
-
-    subgraph AI["AI & Platform"]
-        ZAI["Z.ai API"]
-        MDX["@mdxeditor/editor"]
-        UUID["uuid"]
-        Dates["date-fns"]
-        Env["@reactuses/core"]
-    end
-
-    subgraph External["External Services"]
-        Caddy["Caddy Reverse Proxy<br/>port 81"]
-        WS["WebSocket Example<br/>socket.io"]
-    end
-
-    Next --> Node
-    Next --> TS
-    Next --> Tailwind
-    Next --> Font
-
-    Next --> Prisma
-    Prisma --> SQLite
-    Prisma --> Postgres
-
-    Next --> Shadcn
-    Shadcn --> Icons
-    Shadcn --> Charts
-    Shadcn --> XY
-    Shadcn --> Forms
-    Shadcn --> Toast
-    Shadcn --> DnD
-    Shadcn --> MD
-    Shadcn --> MDX
-
-    Next --> ZAI
-    Next --> UUID
-    Next --> Dates
-    Next --> Env
-    Next --> Zod
-
-    Next --> TanStack
-    Next --> Zust
-    TanStack --> Zod
-
-    Next --> Caddy
-    WS --> Caddy
-
-    classDef core fill:#3b82f6,color:#fff
-    classDef data fill:#10b981,color:#fff
-    classDef ui fill:#f59e0b,color:#000
-    classDef ai fill:#8b5cf6,color:#fff
-    classDef ext fill:#ef4444,color:#fff
-
-    class Next,Node,TS,Tailwind,Font core
-    class Prisma,SQLite,Postgres,TanStack,Zust,Zod data
-    class Shadcn,Icons,Charts,XY,Forms,Toast,DnD,MD,MDX ui
-    class ZAI,UUID,Dates,Env ai
-    class Caddy,WS ext
-```
-
-### Design Principles
-
-- **Server Components by default** — All data fetching happens server-side via React Server Components for minimal JS
-- **Client islands for interactivity** — Charts, tables with sorting, command palette, and dialogs use Client Components
-- **TanStack Query owns server state** — All API data flows through QueryClient with declarative caching and invalidation
-- **Zustand for UI state only** — Navigation, sidebar, density, command palette state
-- **Zod is the schema boundary** — The same schema validates route handlers, server actions, and AI tool inputs
-- **SSE for real-time** — Deployment pipelines stream via Server-Sent Events over HTTP
-
-### Key ADRs
-
-### Key ADRs
-
-The project contains architectural decision records accessible in-app and in the [knowledge base](src/features/company/company-views.tsx):
-
-| ADR | Title |
-|-----|-------|
-| ADR-001 | Server Components Strategy |
-| ADR-002 | TanStack Query vs Global State |
-| ADR-003 | Zustand State Boundaries |
-| ADR-004 | SSE vs WebSockets |
-| ADR-005 | PostgreSQL + pgvector |
-| ADR-006 | RBAC Architecture |
-| ADR-007 | AI Tool Architecture |
-| ADR-008 | Feature Flag Model |
-| ADR-009 | Observability Architecture |
-
----
-
-## Tech Stack
-
-### Core
-
-| Layer | Technology |
-|-------|-----------|
-| Framework | Next.js 16 (App Router, Turbopack) |
-| Runtime | Node.js 22 |
-| Language | TypeScript 5 |
-| Styling | Tailwind CSS 4 (semantic tokens) |
-| Motion | framer-motion + local Magic UI primitives (`src/components/ui/magicui`) |
-| Fonts | Geist / Geist Mono |
-
-### Data & State
-
-| Concern | Tool |
-|---------|------|
-| ORM | Prisma 6 |
-| Database | SQLite (dev/demo), PostgreSQL + pgvector (production) |
-| Server State | TanStack Query 5 |
-| UI State | Zustand 5 |
-| Validation | Zod 4 |
-
-### UI & UX
-
-| Component | Library |
-|-----------|---------|
-| Components | shadcn/ui (Radix UI) |
-| Icons | lucide-react |
-| Charts | recharts |
-| Graph Visualization | @xyflow/react |
-| Forms | react-hook-form + @hookform/resolvers |
-| Notifications | sonner |
-| Drag & Drop | @dnd-kit |
-| Markdown | react-markdown |
-| Syntax Highlighting | react-syntax-highlighter |
-
-### AI & Tooling
-
-| Feature | Library |
-|---------|---------|
-| AI Provider | Z.ai API (+ deterministic fallback) |
-| Markdown Editor | @mdxeditor/editor |
-| UUID Generation | uuid |
-| Date Utilities | date-fns |
-| Env Detection | @reactuses/core |
-
----
-
-## Getting Started
+## Quick start
 
 ### Prerequisites
 
-- **Node.js** 22+ (built and tested with 22)
-- **npm** 10+ or **pnpm** 9+
-- **PostgreSQL** 16+ (optional, for production; SQLite works for development)
-- **Z.ai API key** (optional, for AI assistant; falls back to mock provider)
+- **Node.js 22+** (built and tested with 22)
+- **npm 10+** (or pnpm 9+)
+- **SQLite** for the default development setup — no server required
+- **PostgreSQL 16+** only if you want the production-shaped database
+- **A Z.ai API key** only if you want live AI replies; the assistant falls back to a deterministic provider without one
 
-### Installation
+### 1. Clone and install
 
 ```bash
-# Clone the repository
 git clone https://github.com/anomalyco/nexus-app.git
 cd nexus-app
-
-# Install dependencies
 npm install
-# or
-pnpm install
 ```
 
-### Configuration
+### 2. Create your environment file
 
-Create a `.env` file in the project root:
+Create `.env` in the project root. This is enough to get going:
 
 ```bash
-# Database (SQLite for development)
+# Local SQLite database
 DATABASE_URL="file:./dev.db"
 
-# Canonical public origin used by metadata, sitemap and robots
+# Canonical origin used by metadata, sitemap and robots
 NEXT_PUBLIC_SITE_URL="http://localhost:3100"
 
-# Z.ai (optional — AI assistant features)
-Z_AI_API_KEY="your-api-key-here"
-
-# Only set this to expose one-time verify/reset links outside development
-# AUTH_EXPOSE_LINKS="true"
+# Optional — live AI assistant
+# Z_AI_API_KEY="your-api-key-here"
 ```
 
-### Database Setup
+> [!NOTE]
+> On Windows you can use an absolute path if you prefer, for example
+> `DATABASE_URL="file:D:/Projects/nexus-app/db/custom.db"`.
+
+### 3. Prepare the database
 
 ```bash
-# Push schema to database (creates tables, doesn't migrate)
-npm run db:push
-
-# Generate Prisma client
-npm run db:generate
-
-# Seed with demo data (golden dataset)
-npm run db:seed
-
-# Backfill credentials for users created before real auth existed
-# (safe to re-run; only touches users without a password hash)
-npm run db:backfill-auth
-
-# Add demo accounts for the USER and SUPER_ADMIN roles (safe to re-run)
-npm run db:seed-roles
+npm run db:push        # create the schema
+npm run db:generate    # generate the Prisma client
+npm run db:seed        # load the golden demo dataset
+npm run db:seed-roles  # add the USER and SUPER_ADMIN demo accounts
 ```
 
-> **Demo sign-in**: seeded users share the password `nexus-demo` (override with
-> `DEMO_PASSWORD`). The primary account is `mohammad@acme.dev` (Team Lead).
-> In development the login screen lists one-click accounts for every role; the
-> list is controlled by `DEMO_LOGIN_ENABLED` / `DEMO_LOGIN_ACCOUNTS` in `.env`.
+`db:seed-roles` is safe to re-run. It only adds the two accounts that make every access level easy to test.
 
-### Development Server
+### 4. Start the app
 
 ```bash
 npm run dev
 ```
 
-The server runs with logging output to `dev.log`. Open [http://localhost:3100](http://localhost:3100).
+Open **[http://localhost:3100](http://localhost:3100)**. Development output is written to `dev.log` as well as your terminal.
 
-### Available Scripts
+### 5. Sign in
 
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start development server (port 3100) |
-| `npm run build` | Production build with standalone copy |
-| `npm start` | Start production server |
-| `npm run typecheck` | Run TypeScript type check |
-| `npm run lint` | Run ESLint |
-| `npm run db:push` | Push schema to database |
-| `npm run db:generate` | Generate Prisma client |
-| `npm run db:migrate` | Run database migrations |
-| `npm run db:reset` | Reset database with migrations |
-| `npm run db:seed` | Seed database with demo data |
-| `npm run db:seed-roles` | Add demo accounts for USER and SUPER_ADMIN roles |
-| `npm run db:backfill-auth` | Backfill demo credentials for existing users |
+The seeded accounts share the password **`nexus-demo`**. Start with:
+
+```text
+mohammad@acme.dev    /    nexus-demo
+```
+
+That is the Team Lead account — enough permissions to explore everything without tripping over read-only guards. In development the login screen also lists **one-click accounts for every role**, so you can compare access levels in seconds.
+
+> [!IMPORTANT]
+> Change `DEMO_PASSWORD` before exposing a deployment to anyone else. After changing it, run `npm run db:backfill-auth` so the seeded users pick up the new hash.
 
 ---
 
-## Development
+## What's inside
 
-### Project Structure
+Nine product modules, one shared identity. Here is the short version:
 
+| Module | What it does | Where |
+|---|---|---|
+| **Overview** | Engineering health, KPIs, trends and the next thing worth looking at | `/dashboard` |
+| **Service catalog** | Ownership, tier, repo health and the current state of every service | `/dashboard/services` |
+| **Deployments** | Nine-stage pipelines, live SSE progress, bundle diffs and one-click rollback | `/dashboard/deployments` |
+| **Observability** | Metrics, structured logs and distributed traces in one view | `/dashboard/observability` |
+| **Performance** | Core Web Vitals, regressions and release-level attribution | `/dashboard/performance` |
+| **Incidents** | Severity routing, a shared timeline and AI-drafted postmortems | `/dashboard/incidents` |
+| **Feature flags** | Percentage rollouts, targeting rules and a full audit trail | `/dashboard/flags` |
+| **Architecture** | An interactive dependency graph you can drill into | `/dashboard/architecture` |
+| **AI assistant** | A copilot that cites the services, deploys and incidents it inspected | `/dashboard/assistant` |
+
+There are also two supporting surfaces: **Security** (`/dashboard/security`) for vulnerabilities and events, and **Productivity** (`/dashboard/productivity`) for DORA-style delivery metrics. The **Design System** route (`/dashboard/design-system`) is a living reference for the UI primitives.
+
+### Delivery and reliability
+
+- **Nine-stage pipelines** — Install → Lint → Typecheck → Unit Tests → Integration Tests → E2E Tests → Security Scan → Build → Deploy.
+- **Live progress** — the pipeline streams stage transitions over Server-Sent Events, so you watch the deploy instead of refreshing it.
+- **Safe rollbacks** — roll back to a known-good release with the previous version, bundle size and linked incident already in context.
+- **Release attribution** — every performance regression points back to the release that introduced it.
+
+### Observability and performance
+
+- **Metrics** — requests, error rate, p95 latency and availability over seven-day windows.
+- **Logs** — structured search with level and service filters.
+- **Traces** — span-level detail with bottleneck detection.
+- **Web Vitals** — LCP, INP and CLS budgets with regression history, not just a single snapshot.
+
+### Governance and security
+
+- **Server-enforced RBAC** — eight roles mapped to granular permissions; the UI only mirrors what the server already decided.
+- **Audit trail** — auth, deployment, flag, incident and role changes are recorded with actor, target and timestamp.
+- **Account security** — scrypt password hashing, hashed session tokens, single-use verification and reset links, and per-device session revocation.
+- **Vulnerability view** — severity, affected service and remediation context in one place.
+
+### The AI assistant
+
+The assistant is deliberately boring about trust: it can only use the tools it is given, every tool input is validated with Zod, and the answer carries the evidence it used.
+
+| Tool | What it can read |
+|---|---|
+| `getService` | Service details by slug |
+| `listDeployments` | Deployments with filters |
+| `getMetrics` | Metrics for a service |
+| `getIncidents` | Incidents by severity and status |
+| `getPerformanceData` | Web Vitals and regression data |
+| `searchKnowledge` | ADRs, runbooks and postmortems (RAG) |
+| `getArchitecture` | The service dependency graph |
+
+Without `Z_AI_API_KEY`, the assistant uses a deterministic local provider. The UI stays fully explorable; only the prose becomes canned.
+
+---
+
+## The golden demo
+
+The seed is not random noise. It tells one coherent story, deterministically, so every demo and screenshot matches.
+
+> **The story:** `checkout-web` ships `v3.18.2` with `analytics-client@4.1.0` (+183 KB). LCP regresses, checkout latency climbs, and **INC-1042** is declared. The team rolls back to `v3.18.1`, metrics recover, and an AI-drafted postmortem is published with follow-up actions.
+
+```mermaid
+flowchart TD
+    A["SLO alert fires<br/>p95 latency exceeded"] --> B["INC-1042 declared<br/>SEV-2"]
+    B --> C["Deployment linked<br/>DPL-1042 checkout-web v3.18.2"]
+    C --> D["Regressions found<br/>LCP +241ms · bundle +183KB"]
+    D --> E["Logs and traces inspected<br/>analytics-client sync flush"]
+    E --> F["Root cause identified<br/>analytics-client@4.1.0"]
+    F --> G["Rollback to v3.18.1<br/>DPL-1043"]
+    G --> H["Metrics recover<br/>p95 148ms · errors 0.14%"]
+    H --> I["Postmortem drafted and published"]
+    I --> J["Audit trail updated"]
+
+    style A fill:#fbbf24,color:#000
+    style B fill:#f97316,color:#fff
+    style F fill:#ef4444,color:#fff
+    style H fill:#22c55e,color:#000
+    style I fill:#3b82f6,color:#fff
+    style J fill:#8b5cf6,color:#fff
 ```
+
+What the seed includes:
+
+- **Acme Engineering** with **8 users** across **7 teams**
+- **13 services** with repositories, environments and health status
+- **30 days** of deployment history with pipeline stages
+- **Hourly metrics** for requests, error rate, p95 latency and availability
+- **Incident-correlated** logs and traces
+- **4 incidents**, led by the flagship **INC-1042** with a full timeline and postmortem
+- **5 feature flags** with audit trails and regional/team rollout rules
+- **19 architecture nodes** and **25 edges**
+- A **knowledge base** of ADRs, runbooks, postmortems and guidelines
+
+Everything is generated with a deterministic PRNG, so re-seeding produces the same world.
+
+---
+
+## Architecture
+
+### System flow
+
+```mermaid
+flowchart LR
+    subgraph Browser["Browser"]
+        UI["React UI<br/>App Router + client islands"]
+        Query["TanStack Query<br/>server-state cache"]
+        Store["Zustand<br/>UI state"]
+    end
+
+    subgraph Server["Next.js 16 server"]
+        Proxy["proxy.ts<br/>fast cookie guard"]
+        Gate["(dashboard) layout<br/>authoritative session gate"]
+        RSC["Server Components"]
+        API["Route handlers<br/>/api/*"]
+        Auth["Auth<br/>sessions + RBAC"]
+        AI["AI provider<br/>Z.ai + fallback"]
+        Queries["src/server<br/>queries + deploy engine"]
+    end
+
+    subgraph Data["Data"]
+        Prisma["Prisma 6"]
+        SQLite["SQLite<br/>development"]
+        Postgres["PostgreSQL + pgvector<br/>production"]
+    end
+
+    ZAI["Z.ai API"]
+
+    UI --> Query
+    UI --> Store
+    UI --> Proxy
+    Proxy --> Gate --> RSC
+    Query --> API
+    RSC --> API
+    API --> Auth
+    API --> AI
+    AI --> ZAI
+    API --> Queries
+    Queries --> Prisma
+    Prisma --> SQLite
+    Prisma --> Postgres
+
+    classDef client fill:#3b82f6,color:#fff
+    classDef server fill:#10b981,color:#fff
+    classDef data fill:#f59e0b,color:#000
+    classDef external fill:#ef4444,color:#fff
+
+    class UI,Query,Store client
+    class Proxy,Gate,RSC,API,Auth,AI,Queries server
+    class Prisma,SQLite,Postgres data
+    class ZAI external
+```
+
+### Anatomy of a request
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant Q as TanStack Query
+    participant A as API route
+    participant S as Server logic
+    participant D as Database
+
+    U->>Q: Open the service catalog
+    Q->>A: GET /api/services
+    A->>A: requireSession() + assertCan()
+    A->>S: listServices(filters)
+    S->>D: Prisma query
+    D-->>S: rows
+    S-->>A: typed DTOs
+    A-->>Q: JSON
+    Q-->>U: Cached, renderable data
+```
+
+Two rules make this predictable:
+
+1. **The proxy is fast, not authoritative.** `src/proxy.ts` redirects obvious unauthenticated requests and rejects unauthenticated `/api/*` calls. The `(dashboard)` layout then validates the session against the database on every request.
+2. **Authorization happens before data access.** `requireSession()` establishes who is asking; `assertCan()` and `hasPermission()` decide what they may do. The client never gets to be the source of truth.
+
+### Design principles
+
+- **Server Components by default** — data fetching happens on the server; JavaScript is shipped only where interaction demands it.
+- **Client islands for interactivity** — charts, sortable tables, the command palette and dialogs are the exceptions, not the rule.
+- **TanStack Query owns server state** — every API response flows through a predictable cache with explicit invalidation.
+- **Zustand owns UI state only** — sidebar, density, command palette and the navigation mirror.
+- **Zod is the boundary** — the same schemas validate route handlers and AI tool inputs.
+- **SSE for live pipelines** — one HTTP stream is enough for deployment progress; no WebSocket infrastructure required.
+- **Motion with manners** — the UI uses local Magic UI primitives, and every animation respects `prefers-reduced-motion`.
+
+---
+
+## Tech stack
+
+### Core
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 16 — App Router, Turbopack, `proxy.ts` request guard |
+| Runtime | Node.js 22 |
+| Language | TypeScript 5 |
+| Styling | Tailwind CSS 4 with semantic design tokens |
+| Motion | framer-motion + local Magic UI primitives in `src/components/ui/magicui` |
+| Fonts | Geist and Geist Mono |
+
+### Data and state
+
+| Concern | Tool |
+|---|---|
+| ORM | Prisma 6 |
+| Database | SQLite for development, PostgreSQL + pgvector for production |
+| Server state | TanStack Query 5 |
+| UI state | Zustand 5 |
+| Validation | Zod 4 |
+
+### UI and UX
+
+| Concern | Tool |
+|---|---|
+| Components | shadcn/ui (Radix UI) |
+| Icons | lucide-react |
+| Charts | recharts |
+| Dependency graph | @xyflow/react |
+| Forms | react-hook-form + @hookform/resolvers |
+| Notifications | sonner |
+| Drag and drop | @dnd-kit |
+| Markdown | react-markdown + react-syntax-highlighter |
+
+### AI and tooling
+
+| Concern | Tool |
+|---|---|
+| AI provider | Z.ai API, with a deterministic local fallback |
+| Markdown editor | @mdxeditor/editor |
+| Utilities | uuid, date-fns |
+
+---
+
+## Configuration
+
+NEXUS reads configuration from `.env` in the project root.
+
+| Variable | Required | Default | What it does |
+|---|---|---|---|
+| `DATABASE_URL` | **Yes** | — | Database connection string |
+| `NEXT_PUBLIC_SITE_URL` | No | `http://localhost:3100` | Canonical origin used by metadata, sitemap and robots |
+| `Z_AI_API_KEY` | No | — | Enables live AI replies; without it the deterministic provider is used |
+| `AUTH_EXPOSE_LINKS` | No | — | Set to `true` to return verification/reset links outside development |
+| `DEMO_LOGIN_ENABLED` | No | on in development | Shows the one-click role accounts on the login screen |
+| `DEMO_LOGIN_ACCOUNTS` | No | seeded roles | Comma-separated emails to show, in order |
+| `DEMO_PASSWORD` | No | `nexus-demo` | Shared password for seeded demo accounts |
+| `NODE_ENV` | No | `development` | Standard Node environment |
+
+> [!WARNING]
+> `AUTH_EXPOSE_LINKS=true` returns one-time verification and password-reset links in API responses. It is a development convenience. Do not enable it on a public deployment.
+
+### Controlling the demo login panel
+
+```bash
+# Show the panel (default outside production)
+DEMO_LOGIN_ENABLED="true"
+
+# Pick exactly which accounts appear, and in what order
+DEMO_LOGIN_ACCOUNTS="viewer@acme.dev,mohammad@acme.dev,root@acme.dev"
+
+# Shared password for every seeded account
+DEMO_PASSWORD="nexus-demo"
+```
+
+If you change `DEMO_PASSWORD`, run `npm run db:backfill-auth` afterwards so existing demo users get the new hash.
+
+---
+
+## Accounts, roles and security
+
+### How authentication actually works
+
+- **Passwords** are hashed with `scrypt` and a per-user salt (`src/lib/password.ts`). Plaintext never touches the database.
+- **Sessions** are opaque random tokens stored in `AuthSession`. Only the SHA-256 hash is persisted, so a database leak does not hand over usable cookies.
+- **Cookies** are `HttpOnly`, `SameSite=Lax` and `Secure` in production.
+- **Authorization** is enforced server-side. `requireSession()`, `assertCan()` and `hasPermission()` guard product APIs; the UI only reflects those decisions.
+- **Rate limits** apply to login, signup and password-reset endpoints.
+- **Account lifecycle** covers signup, email verification, login, logout, forgot/reset password, password change, profile updates and per-device session revocation on `/dashboard/settings`.
+
+### The eight roles
+
+| Role | Account | Typical access |
+|---|---|---|
+| `USER` | `viewer@acme.dev` | Read-only across the product |
+| `DEVELOPER` | `priya@acme.dev` | Read, plus create deployments and flags |
+| `ENGINEER` | `jonas@acme.dev` | Resolve incidents and edit flags |
+| `TEAM_LEAD` | `mohammad@acme.dev` | Service writes and audit access |
+| `ADMIN` | `alex@acme.dev` | User management |
+| `PLATFORM_ADMIN` | `sarah@acme.dev` | Full platform and security |
+| `SECURITY_ADMIN` | `emma@acme.dev` | Security management |
+| `SUPER_ADMIN` | `root@acme.dev` | Everything |
+
+All seeded accounts use the same `DEMO_PASSWORD` (default `nexus-demo`). `viewer@acme.dev` and `root@acme.dev` are created by `npm run db:seed-roles`; the rest come from the main seed.
+
+> [!TIP]
+> Open two browser profiles — one as `viewer@acme.dev` and one as `root@acme.dev` — to see the same screens with different affordances. The server, not the UI, is doing the enforcement.
+
+### Where the pieces live
+
+| Concern | File |
+|---|---|
+| Sessions | `src/lib/session.ts` |
+| Password hashing | `src/lib/password.ts` |
+| API auth helpers | `src/lib/api-auth.ts` |
+| Role → permission matrix | `src/lib/rbac.ts` |
+| Auth request validation | `src/lib/auth-schemas.ts` |
+| Rate limiting | `src/lib/rate-limit.ts` |
+| Email delivery | `src/lib/mailer.ts` |
+| Demo account parsing | `src/lib/demo-accounts.ts` |
+| Fast request guard | `src/proxy.ts` |
+| Authoritative dashboard gate | `src/app/(dashboard)/layout.tsx` |
+
+---
+
+## Database and seed data
+
+The Prisma schema (`prisma/schema.prisma`) defines **32 models** across these domains:
+
+| Domain | Models |
+|---|---|
+| Identity | Organization, Team, User, Membership |
+| Authentication | AuthSession, AuthToken |
+| Catalog | Repository, Service, Environment |
+| Delivery | Deployment, PipelineStage |
+| Observability | Metric, LogEntry, TraceSpan, PerformanceSnapshot |
+| Incidents | Incident, IncidentTimeline, Postmortem |
+| Feature flags | FeatureFlag, FeatureFlagAudit |
+| Architecture | ArchitectureNode, ArchitectureEdge |
+| Knowledge | Document, KnowledgeChunk |
+| Governance | AuditLog, Notification, SecurityEvent, Vulnerability |
+| Inbound | ContactMessage |
+| AI | AIConversation, AIMessage |
+| Analytics | DailyStat |
+
+### Useful database commands
+
+```bash
+npm run db:push        # sync the schema without a migration
+npm run db:generate    # regenerate the Prisma client
+npm run db:migrate     # create and apply a development migration
+npm run db:reset       # reset the database and re-run migrations
+npm run db:seed        # reload the golden demo dataset
+npm run db:seed-roles  # add the USER and SUPER_ADMIN demo accounts
+npm run db:backfill-auth # add password hashes for users created before auth existed
+```
+
+> [!CAUTION]
+> `db:push` runs with `--accept-data-loss`. It is perfect for a local demo database and a bad idea against anything you care about. Use migrations for shared or production environments.
+
+---
+
+## Routes
+
+NEXUS is URL-first. The public site owns the root, authentication lives beside it, and the product lives under `/dashboard`.
+
+### Public marketing site
+
+| Route | Purpose |
+|---|---|
+| `/` | Home — product story, modules, outcomes and FAQ |
+| `/features` | The full feature tour |
+| `/pricing` | Plans and a capability comparison |
+| `/about` | Mission, values and team |
+| `/contact` | Contact form and response channels |
+| `/security` | Trust center and implemented controls |
+| `/changelog` | Release notes |
+| `/legal/privacy` | Privacy policy |
+| `/legal/terms` | Terms of service |
+
+### Authentication
+
+| Route | Purpose |
+|---|---|
+| `/login` | Sign in, including one-click demo roles |
+| `/signup` | Create an account |
+| `/forgot-password` | Request a reset link |
+| `/reset-password` | Consume a reset token |
+| `/verify-email` | Consume a verification token |
+
+### Product
+
+| Route | Purpose |
+|---|---|
+| `/dashboard` | Overview and engineering health |
+| `/dashboard/services` | Service catalog |
+| `/dashboard/services/[slug]` | Service detail |
+| `/dashboard/deployments` | Deployment center |
+| `/dashboard/deployments/[ref]` | Pipeline and rollback |
+| `/dashboard/observability` | Metrics, logs and traces |
+| `/dashboard/performance` | Web Vitals and regressions |
+| `/dashboard/incidents` | Incident list |
+| `/dashboard/incidents/[ref]` | Timeline and postmortem |
+| `/dashboard/flags` | Feature flags and rollouts |
+| `/dashboard/architecture` | Dependency graph |
+| `/dashboard/assistant` | AI copilot |
+| `/dashboard/security` | Vulnerabilities and events |
+| `/dashboard/productivity` | DORA metrics |
+| `/dashboard/design-system` | UI primitives reference |
+| `/dashboard/settings` | Profile, password and sessions |
+| `/dashboard/about/recruiter` | Guided project tour |
+| `/dashboard/about/case-study` | Technical case study |
+| `/dashboard/about/technical` | Architecture Q&A |
+| `/dashboard/about/adr` | Architectural decision records |
+
+---
+
+## API reference
+
+All API routes return JSON. Errors use `{ "error": "message" }` with an appropriate status code. Product endpoints require a valid session cookie and return `401` otherwise; authorization failures return `403`.
+
+### Health and bootstrap
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api` | Public liveness probe |
+| `GET` | `/api/bootstrap` | Dashboard bootstrap payload (KPIs, trends, recent data) |
+
+### Authentication
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/auth/signup` | Create an account, sign in and send verification |
+| `POST` | `/api/auth/login` | Sign in and set the session cookie |
+| `POST` | `/api/auth/logout` | Revoke the current session |
+| `GET` | `/api/auth/session` | Current user, role, permissions and verification state |
+| `POST` | `/api/auth/forgot-password` | Request a single-use reset link |
+| `POST` | `/api/auth/reset-password` | Set a new password and revoke all sessions |
+| `POST` | `/api/auth/verify-email` | Consume an email verification token |
+| `POST` | `/api/auth/resend-verification` | Resend the verification email |
+| `GET` | `/api/auth/sessions` | List active sessions |
+| `DELETE` | `/api/auth/sessions` | Revoke a session by id |
+| `POST` | `/api/auth/change-password` | Change password with the current password |
+| `PATCH` | `/api/auth/profile` | Update name, title and profile fields |
+| `POST` | `/api/contact` | Public contact form |
+
+### Service catalog
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/services` | List services; filter by team, status or tier |
+| `GET` | `/api/services/[slug]` | Service detail with health metrics |
+
+### Deployments
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/deployments` | List deployments; filter and paginate |
+| `GET` | `/api/deployments/[ref]` | Deployment detail with pipeline stages |
+| `POST` | `/api/deployments` | Create a deployment |
+| `POST` | `/api/deployments/[ref]/rollback` | Roll back to the previous good release |
+| `GET` | `/api/deployments/[ref]/stream` | SSE stream of live pipeline progress |
+
+### Incidents
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/incidents` | List incidents; filter by severity or status |
+| `GET` | `/api/incidents/[ref]` | Incident detail with timeline |
+| `POST` | `/api/incidents` | Create an incident |
+| `PATCH` | `/api/incidents/[ref]` | Update status or resolution |
+| `POST` | `/api/incidents/[ref]/postmortem` | Generate an AI postmortem |
+
+### Observability and performance
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/observability` | Combined observability dashboard |
+| `GET` | `/api/logs` | Structured log search |
+| `GET` | `/api/traces` | Traces with span detail |
+| `GET` | `/api/performance` | Web Vitals and regressions |
+
+### Security and governance
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/security` | Vulnerabilities and security events |
+| `GET` | `/api/audit` | Organisation audit trail |
+| `GET` | `/api/productivity` | DORA metrics and trends |
+
+### Platform and AI
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/flags` | Feature flags with targeting rules |
+| `PATCH` | `/api/flags` | Update a flag with a reason |
+| `GET` | `/api/architecture` | Service dependency graph |
+| `GET` | `/api/knowledge` | RAG search over the knowledge base |
+| `GET` | `/api/docs` | Documentation retrieval |
+| `POST` | `/api/ai/chat` | Chat with the AI engineering copilot |
+
+---
+
+## State management
+
+There are two kinds of state, and they live in two different places on purpose.
+
+### Server state — TanStack Query
+
+Every API response goes through React Query:
+
+- **Query keys** follow the resource shape: `['service', slug]`, `['deployments', { status }]`, `['incidents', { severity }]`.
+- **Stale time** is 30 seconds for live operational data and 5 minutes for reference data.
+- **Cache time** is 5 minutes after the last component unmounts.
+- **Refetch on focus** is enabled for production-shaped data.
+
+### UI state — Zustand
+
+`src/stores/app-store.ts` holds only what the server does not care about:
+
+```ts
+sidebar: { collapsed, mobileOpen }      // persisted to localStorage
+theme: 'light' | 'dark' | 'system'
+density: 'compact' | 'normal' | 'comfortable'
+view: ViewKey                           // mirrors the URL
+params: Record<string, string>          // e.g. { slug: 'checkout-web' }
+commandPalette: { open, query }
+```
+
+**Route-first navigation:** every view has a real URL (`/dashboard/services`, `/dashboard/incidents/INC-1042`, …). `RouteBridge` keeps the Zustand navigation slice in sync with `usePathname()` and `useSearchParams()`, so deep links, refresh and browser back/forward all behave the way users expect.
+
+---
+
+## Project structure
+
+```text
 nexus-app/
 ├── prisma/
-│   ├── schema.prisma     # Data model
-│   └── seed.ts           # Demo seed script
+│   ├── schema.prisma          # 32-model data model
+│   └── seed.ts                # deterministic golden-demo dataset
+├── scripts/
+│   ├── smoke-auth.ps1         # end-to-end auth, routing and API smoke test
+│   ├── seed-demo-roles.ts     # USER + SUPER_ADMIN demo accounts
+│   ├── backfill-auth.ts       # add credentials to pre-auth users
+│   ├── copy-standalone.mjs    # copy static assets for standalone builds
+│   └── log.mjs                # dev/prod logging wrapper
 ├── src/
 │   ├── app/
-│   │   ├── (marketing)/    # Public site: /, /features, /pricing, /about, /contact, …
-│   │   │   ├── layout.tsx  # Public header + footer
-│   │   │   ├── page.tsx    # Home page
-│   │   │   ├── features/   # Product feature tour
-│   │   │   ├── pricing/    # Plans and comparison table
-│   │   │   ├── about/      # Mission, values, team
-│   │   │   ├── contact/    # Contact form + response channels
-│   │   │   ├── security/   # Trust center
-│   │   │   ├── changelog/  # Release notes
-│   │   │   └── legal/      # Privacy policy and terms
-│   │   ├── (auth)/         # Unauthenticated auth pages
-│   │   │   ├── login/      # /login
-│   │   │   ├── signup/     # /signup
-│   │   │   ├── forgot-password/
-│   │   │   ├── reset-password/
-│   │   │   └── verify-email/
-│   │   ├── (dashboard)/    # Authenticated product shell
-│   │   │   ├── layout.tsx  # Server auth gate + Providers + AppShell
-│   │   │   └── dashboard/  # All product routes live under /dashboard/*
-│   │   │       ├── page.tsx      # Overview (/dashboard)
-│   │   │       ├── services/     # /dashboard/services and [slug]
-│   │   │       ├── deployments/  # /dashboard/deployments and [ref]
-│   │   │       ├── incidents/    # /dashboard/incidents and [ref]
-│   │   │       ├── settings/     # Account security and sessions
-│   │   │       └── …             # observability, performance, flags, etc.
-│   │   ├── api/          # API routes (route handlers)
-│   │   │   ├── auth/     # signup, login, logout, session, password, verify
-│   │   │   ├── contact/  # Marketing contact form
-│   │   │   ├── ai/chat/  # AI assistant endpoint
-│   │   │   ├── services/ # Service catalog
-│   │   │   ├── deployments/
-│   │   │   ├── incidents/
-│   │   │   ├── observability/
-│   │   │   ├── performance/
-│   │   │   ├── security/
-│   │   │   ├── audit/
-│   │   │   ├── productivity/
-│   │   │   ├── architecture/
-│   │   │   ├── flags/
-│   │   │   ├── knowledge/
-│   │   │   ├── docs/
-│   │   │   ├── bootstrap/
-│   │   │   └── route.ts  # Health check
-│   │   ├── globals.css
-│   │   ├── layout.tsx    # Root layout + global SEO defaults
-│   │   ├── sitemap.ts    # Public-route sitemap
-│   │   ├── robots.ts     # Crawler rules
-│   │   └── not-found.tsx # Branded 404
-│   ├── proxy.ts          # Edge request guard (Next.js 16 proxy convention)
+│   │   ├── (marketing)/       # Public site: /, /features, /pricing, /about, …
+│   │   ├── (auth)/            # /login, /signup, /forgot-password, …
+│   │   ├── (dashboard)/       # Authenticated shell; product under /dashboard/*
+│   │   ├── api/               # Route handlers
+│   │   ├── layout.tsx         # Root layout and global SEO defaults
+│   │   ├── sitemap.ts         # Public-route sitemap
+│   │   ├── robots.ts          # Crawler rules
+│   │   └── not-found.tsx      # Branded 404
+│   ├── proxy.ts               # Fast request guard (Next.js 16 proxy convention)
 │   ├── components/
-│   │   ├── ui/           # shadcn/ui components (48 files)
-│   │   ├── shell/        # App shell (sidebar, command palette, verify banner)
-│   │   ├── auth/         # Login, signup and password forms
-│   │   ├── marketing/    # Public site header, footer, contact form
-│   │   ├── settings/     # Account profile, password and session UI
-│   │   └── shared/       # Shared utilities (kit.tsx)
-│   ├── features/         # Feature views (12 domains)
-│   │   ├── overview/     # Dashboard
-│   │   ├── services/     # Service catalog
-│   │   ├── deployments/  # Deployment pipelines
-│   │   ├── incidents/    # Incident management
-│   │   ├── observability/# Metrics, logs, traces
-│   │   ├── performance/  # Web vitals, regressions
-│   │   ├── security/     # Vulnerabilities, events
-│   │   ├── flags/        # Feature flags
-│   │   ├── architecture/ # Dependency graph
-│   │   ├── assistant/    # AI copilot
-│   │   ├── design-system/# Component showcase
-│   │   └── company/      # Recruiter, case study, ADRs
-│   ├── hooks/            # Custom React hooks
-│   ├── lib/              # Shared libraries (api, db, utils, types)
-│   │   ├── session.ts    # Server-side sessions (getSession/requireSession)
-│   │   ├── password.ts   # scrypt hashing and verification
-│   │   ├── api-auth.ts   # API session + permission helpers
-│   │   ├── auth-schemas.ts
-│   │   ├── rate-limit.ts # Fixed-window auth throttling
-│   │   ├── mailer.ts     # Verification/reset email delivery
-│   │   ├── rbac.ts       # Role → permission matrix
-│   │   └── marketing-content.ts # Public site copy and data
-│   ├── providers/        # React providers
-│   ├── server/           # Server-side logic
-│   │   ├── ai.ts         # AI provider
-│   │   ├── queries.ts    # Data queries
-│   │   └── deploy-engine.ts
-│   └── stores/           # Zustand stores
-├── public/               # Static assets
-├── scripts/              # Build/dev scripts
-├── tests/                # Test scripts
-├── examples/             # Example integrations
-├── mini-services/        # Future microservice scaffolding
-├── Caddyfile             # Reverse proxy config
+│   │   ├── ui/                # shadcn/ui + magicui primitives
+│   │   ├── shell/             # Sidebar, topbar, command palette, banners
+│   │   ├── auth/              # Login, signup, password and brand panels
+│   │   ├── marketing/         # Public header, footer and contact form
+│   │   ├── settings/          # Profile, password and session UI
+│   │   └── shared/            # Shared presentation kit
+│   ├── features/              # 12 product domains
+│   │   ├── overview/          # Engineering health
+│   │   ├── services/          # Catalog
+│   │   ├── deployments/       # Pipelines
+│   │   ├── incidents/         # Incident response
+│   │   ├── observability/     # Metrics, logs, traces
+│   │   ├── performance/       # Web Vitals
+│   │   ├── security/          # Vulnerabilities and events
+│   │   ├── flags/             # Rollouts
+│   │   ├── architecture/      # Dependency graph
+│   │   ├── assistant/         # AI copilot
+│   │   ├── design-system/     # Component showcase
+│   │   └── company/           # Recruiter mode, case study, ADRs
+│   ├── lib/
+│   │   ├── session.ts         # Server-side sessions
+│   │   ├── password.ts        # scrypt hashing
+│   │   ├── api-auth.ts        # API session and permission helpers
+│   │   ├── rbac.ts            # Role → permission matrix
+│   │   ├── rate-limit.ts      # Fixed-window throttling
+│   │   ├── mailer.ts          # Verification and reset delivery
+│   │   ├── demo-accounts.ts   # Env-driven demo login
+│   │   ├── routes.ts          # URL vocabulary
+│   │   ├── marketing-content.ts # Public site copy
+│   │   └── types.ts           # Shared DTOs and Zod schemas
+│   ├── server/
+│   │   ├── ai.ts              # AI provider and tools
+│   │   ├── queries.ts         # Data access
+│   │   └── deploy-engine.ts   # Pipeline simulation
+│   ├── providers/             # React providers
+│   └── stores/                # Zustand stores
+├── public/                    # Static assets
+├── tests/                     # Database and runtime build scripts
+├── examples/                  # WebSocket integration example
+├── Caddyfile                  # Reverse proxy configuration
 ├── next.config.ts
 ├── tailwind.config.ts
 └── tsconfig.json
 ```
 
-### Development Guidelines
+---
 
-- **All UI components** use shadcn/ui conventions with `class-variance-authority`
-- **Server state** is managed via TanStack Query — never use global stores for API data
-- **UI state** (sidebar, view navigation, command palette) lives in Zustand
-- **Schemas** are defined in `src/lib/types.ts` and validated with Zod
-- **API routes** are thin — business logic lives in `src/server/`
-- **Feature flags** follow the model in ADR-008 (enabled, rollout, targeting rules, audit trail)
+## Scripts
 
-### Accounts and Authentication
-
-NEXUS uses real server-side authentication, not client-side persona switching:
-
-- **Passwords** are hashed with `scrypt` and a per-user salt (`src/lib/password.ts`).
-- **Sessions** are opaque random tokens stored in the `AuthSession` table; only the SHA-256 hash is persisted. The `nexus_session` cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production.
-- **Authorization** is enforced on the server. `requireSession()` and `assertCan()`/`hasPermission()` (see `src/lib/api-auth.ts` and `src/lib/rbac.ts`) guard every product API. The UI only mirrors those decisions.
-- **Request proxy** (`src/proxy.ts`) performs fast cookie-presence redirects for `/dashboard/*` and rejects unauthenticated `/api/*` calls, while `(dashboard)/layout.tsx` validates the session authoritatively.
-- **Account lifecycle** covers signup, email verification, login/logout, forgot/reset password, password change, profile updates and per-device session revocation on `/dashboard/settings`.
-
-Seeded demo accounts share the password `nexus-demo`; sign in as `mohammad@acme.dev` to explore the full workspace. In development, verification and reset links are printed to the server log and returned by the API (set `AUTH_EXPOSE_LINKS=true` to expose them outside development).
-
-#### Testing different access levels
-
-The login screen shows one-click demo accounts for each seeded role (when `DEMO_LOGIN_ENABLED` is on, which is the default outside production):
-
-| Account | Role | Typical access |
-|---------|------|----------------|
-| `viewer@acme.dev` | USER | Read-only across the product |
-| `priya@acme.dev` | DEVELOPER | Read + create deployments/flags |
-| `jonas@acme.dev` | ENGINEER | Resolve incidents and edit flags |
-| `mohammad@acme.dev` | TEAM_LEAD | Service writes, audit access |
-| `alex@acme.dev` | ADMIN | User management |
-| `sarah@acme.dev` | PLATFORM_ADMIN | Full platform + security |
-| `emma@acme.dev` | SECURITY_ADMIN | Security management |
-| `root@acme.dev` | SUPER_ADMIN | Everything |
-
-`viewer@` and `root@` are added by `npm run db:seed-roles`. Choose which accounts appear (and in what order) with `DEMO_LOGIN_ACCOUNTS` in `.env`, or turn the panel off with `DEMO_LOGIN_ENABLED="false"`. The shared password is `DEMO_PASSWORD` (default `nexus-demo`). Changing `DEMO_PASSWORD` requires re-seeding or running `npm run db:backfill-auth`.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server on port 3100 |
+| `npm run build` | Production build, then copy standalone assets |
+| `npm start` | Run the standalone production server |
+| `npm run typecheck` | TypeScript check with `tsc --noEmit` |
+| `npm run lint` | ESLint across the repository |
+| `npm run db:push` | Push the Prisma schema to the database |
+| `npm run db:generate` | Generate the Prisma client |
+| `npm run db:migrate` | Create and apply a development migration |
+| `npm run db:reset` | Reset the database and re-run migrations |
+| `npm run db:seed` | Load the golden demo dataset |
+| `npm run db:seed-roles` | Add the USER and SUPER_ADMIN demo accounts |
+| `npm run db:backfill-auth` | Add password hashes for users created before auth existed |
 
 ---
 
-## Database
+## Testing and quality
 
-### Schema Overview
+### End-to-end smoke test
 
-The Prisma schema (`prisma/schema.prisma`) defines 30+ models across these domains:
-
-| Domain | Models |
-|--------|--------|
-| Identity | Organization, Team, User, Membership |
-| Authentication | AuthSession, AuthToken (email verification + password reset) |
-| Catalog | Repository, Service, Environment |
-| Delivery | Deployment, PipelineStage |
-| Observability | Metric, LogEntry, TraceSpan, PerformanceSnapshot |
-| Incidents | Incident, IncidentTimeline, Postmortem |
-| Feature Flags | FeatureFlag, FeatureFlagAudit |
-| Architecture | ArchitectureNode, ArchitectureEdge |
-| Knowledge | Document, KnowledgeChunk |
-| Governance | AuditLog, Notification, SecurityEvent, Vulnerability |
-| Inbound | ContactMessage (marketing contact form) |
-| AI | AIConversation, AIMessage |
-| Analytics | DailyStat |
-
-### Seed Data
-
-The seed script generates a coherent golden-demo dataset centered around a real incident:
-
-> **Story**: checkout-web v3.18.2 ships analytics-client@4.1.0 (+183KB), causing an LCP regression. INC-1042 is declared, DPL-1043 rolls back to v3.18.1, and an AI-generated postmortem is published.
-
-The seed includes:
-- **Acme Engineering** organization with 8 users across 6 teams
-- **13 services** with repositories, environments, and health status
-- **30 days** of deployment history with pipeline stages
-- **Hourly metrics** (requests, error rate, p95 latency, availability)
-- **Incident-correlated logs and traces**
-- **Primary incident INC-1042** with full timeline and postmortem
-- **2 secondary incidents** (INC-1041, INC-1039, INC-1036)
-- **5 feature flags** with audit trails and regional/team rollout rules
-- **Architecture graph** (19 nodes, 27 edges)
-- **Knowledge base** (ADRs, runbooks, postmortems, guidelines)
-
-Uses a deterministic PRNG (mulberry32) for reproducible demos.
-
----
-
-## API Reference
-
-All API routes return JSON. Server errors return `{ error: "message" }` with appropriate HTTP status codes.
-
-### Core Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api` | Public health/liveness probe |
-| `GET` | `/api/bootstrap` | Complete dashboard data (KPIs, trends, recent data) |
-
-### Authentication
-
-All product endpoints require a valid session cookie and return `401` otherwise. Authentication endpoints are rate limited.
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/auth/signup` | Create an account (auto signs in, sends verification) |
-| `POST` | `/api/auth/login` | Sign in and set the session cookie |
-| `POST` | `/api/auth/logout` | Revoke the current session |
-| `GET` | `/api/auth/session` | Current user, role and verification state |
-| `POST` | `/api/auth/forgot-password` | Request a single-use reset link |
-| `POST` | `/api/auth/reset-password` | Set a new password; revokes all sessions |
-| `POST` | `/api/auth/verify-email` | Consume an email verification token |
-| `POST` | `/api/auth/resend-verification` | Resend the verification email |
-| `GET` | `/api/auth/sessions` | List active sessions for the current user |
-| `DELETE` | `/api/auth/sessions` | Revoke another session by id |
-| `POST` | `/api/auth/change-password` | Change password (requires current password) |
-| `PATCH` | `/api/auth/profile` | Update name, title and profile fields |
-| `POST` | `/api/contact` | Public marketing contact form |
-
-### Service Catalog
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/services` | List all services (filter by team/status/tier) |
-| `GET` | `/api/services/[slug]` | Service detail with health metrics |
-
-### Deployments
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/deployments` | List deployments (paginate/filter by status) |
-| `GET` | `/api/deployments/[ref]` | Deployment detail with pipeline stages |
-| `POST` | `/api/deployments` | Create a new deployment |
-| `POST` | `/api/deployments/[ref]/rollback` | Initiate rollback |
-| `GET` | `/api/deployments/[ref]/stream` | SSE stream for live pipeline progress |
-
-### Incidents
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/incidents` | List incidents (filter by severity/status) |
-| `GET` | `/api/incidents/[ref]` | Incident detail with timeline |
-| `POST` | `/api/incidents` | Create a new incident |
-| `PATCH` | `/api/incidents/[ref]` | Update incident status/resolution |
-| `POST` | `/api/incidents/[ref]/postmortem` | Generate AI postmortem |
-
-### Observability
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/observability` | Combined observability dashboard |
-| `GET` | `/api/logs` | Structured log search (filter by level/service) |
-| `GET` | `/api/traces` | Trace list with span details |
-| `GET` | `/api/performance` | Web vitals, regressions, Core Web Vitals |
-
-### Security & Governance
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/security` | Vulnerabilities and security events |
-| `GET` | `/api/audit` | Organization audit trail |
-| `GET` | `/api/productivity` | DORA metrics and trends |
-
-### Platform
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/flags` | Feature flags with targeting rules |
-| `PATCH` | `/api/flags` | Update flag (enabled, rollout, reason) |
-| `GET` | `/api/architecture` | Service dependency graph |
-| `GET` | `/api/knowledge` | RAG search over docs and knowledge base |
-| `GET` | `/api/docs` | Documentation retrieval |
-
-### AI Assistant
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/ai/chat` | Chat with the AI engineering copilot |
-
----
-
-## State Management
-
-### Zustand Store (`src/stores/app-store.ts`)
-
-Three slices manage all non-server state:
-
-```ts
-// UI slice — persisted to localStorage
-sidebar: { collapsed, mobileOpen }
-theme: 'light' | 'dark' | 'system'
-density: 'compact' | 'normal' | 'comfortable'
-
-// Navigation slice — mirrors the URL (kept in sync by <RouteBridge />)
-view: ViewKey  // 'overview' | 'services' | 'deployments' | ...
-params: Record<string, string>  // e.g. { slug: 'checkout-web' }
-
-// Palette slice — command palette state
-commandPalette: { open: boolean, query: string }
-```
-
-**Route-first navigation**: Every main view has a real App Router URL (`/services`, `/deployments`, `/incidents`, …), with detail pages such as `/services/[slug]` and `/incidents/[ref]`. `RouteBridge` keeps the Zustand navigation slice in sync with `usePathname()`/`useSearchParams()`, so deep links, refresh and browser back/forward all work. The shared shell lives in `src/app/(dashboard)/layout.tsx`.
-
-### TanStack Query
-
-All server state flows through React Query with:
-
-- **Query key convention**: `['service', slug]`, `['deployments', { status }]`, etc.
-- **Stale time**: 30s for dynamic data, 5min for static reference data
-- **Cache time**: 5min after components unmount
-- **Refetch on window focus**: enabled for production data
-
----
-
-## Deployment
-
-### Production Build
-
-```bash
-npm run build
-```
-
-The build process:
-1. Runs `next build` (Turbopack)
-2. Runs `scripts/copy-standalone.mjs` to copy static assets
-
-### Standalone Deployment
-
-```bash
-npm start
-```
-
-The production server runs the standalone build with logging to `server.log`.
-
-### Docker/Caddy
-
-The `Caddyfile` configures:
-
-- Reverse proxy from port 81 → Next.js (port 3000)
-- WebSocket port transformation via `?XTransformPort=` query parameter
-- Proper header forwarding for X-Forwarded-* headers
-
-### Environment Variables
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `DATABASE_URL` | Yes | - | Database connection string |
-| `NEXT_PUBLIC_SITE_URL` | No | `http://localhost:3100` | Canonical origin used by metadata, sitemap and robots |
-| `AUTH_EXPOSE_LINKS` | No | - | `true` exposes verify/reset links outside development |
-| `DEMO_LOGIN_ENABLED` | No | on in dev | Show one-click demo accounts on the login screen |
-| `DEMO_PASSWORD` | No | `nexus-demo` | Shared password for seeded demo accounts |
-| `DEMO_LOGIN_ACCOUNTS` | No | seeded roles | Comma-separated emails to show on the login screen |
-| `Z_AI_API_KEY` | No | - | Z.ai API key for AI features |
-| `NODE_ENV` | No | `development` | Node environment |
-
----
-
-## Testing
-
-### Auth and Route Smoke Test
-
-With the dev server running on port 3100, exercise the public site, authentication, route protection and API authorization end to end:
+With the dev server running on port 3100:
 
 ```bash
 powershell -ExecutionPolicy Bypass -File scripts/smoke-auth.ps1
 ```
 
-The script creates a disposable `qa+…` account, verifies the email token, checks the contact form, then cleans up after itself.
+The script walks the public site, checks auth pages, proves stale cookies cannot trap you in a redirect loop, signs in, verifies route protection and API authorization, exercises signup + email verification and the contact form, and cleans up after itself. It currently runs **52 checks**.
 
-### Database Runtime Build Tests
-
-The `tests/` directory contains bash scripts for testing the database runtime build process:
+### Database and runtime build tests
 
 ```bash
-# Test database initialization and migration
 bash tests/database-runtime-build.sh
-
-# Test Python runtime container builds
 bash tests/python-runtime-build.sh
 bash tests/python-runtime-container.sh
 ```
 
-These tests verify that:
-- The database initializes correctly with the schema
-- Preview databases are handled properly
-- Build artifacts are copied correctly
+These verify database initialisation, preview-database handling and build artefact copying.
+
+### Before you open a pull request
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
+
+If you touched auth, routing or the API surface, run the smoke test too.
 
 ---
 
-## Documentation
+## Deployment
 
-### In-App Documentation
+### Build and run standalone
 
-The app includes a knowledge base accessible via:
+```bash
+npm run build
+npm start
+```
 
-- **ADR Viewer** (`/adr` view): Architectural decision records
-- **Runbooks** (`/runbook` view): Operational procedures
-- **Postmortems** (`/postmortem` view): Incident analysis
-- **Guidelines** (`/guideline` view): Style and process guides
+`npm run build` runs `next build` and then `scripts/copy-standalone.mjs` to copy the static assets and `public/` into `.next/standalone`. `npm start` runs that standalone server with output in `server.log`.
 
-### Example Content
+### Docker and Caddy
 
-- `examples/websocket/` — WebSocket real-time example (frontend + server)
+The included `Caddyfile` reverse-proxies port **81** to the Next.js server on port **3000**, forwards `X-Forwarded-*` headers and supports the WebSocket port transformation used by the example integration.
 
-### ADRs
+A production-shaped setup usually looks like this:
 
-1. [ADR-001](#adr-001-server-components-strategy) — Server Components Strategy
-2. [ADR-002](#adr-002-tanstack-query-vs-global-state) — TanStack Query vs Global State
-3. [ADR-003](#adr-003-zustand-state-boundaries) — Zustand State Boundaries
-4. [ADR-004](#adr-004-sse-vs-websockets) — SSE vs WebSockets for Deployment State
-5. [ADR-005](#adr-005-postgresql--pgvector) — PostgreSQL + pgvector
-6. [ADR-006](#adr-006-rbac-architecture) — RBAC Architecture
-7. [ADR-007](#adr-007-ai-tool-architecture) — AI Tool Architecture
-8. [ADR-008](#adr-008-feature-flag-model) — Feature Flag Model
-9. [ADR-009](#adr-009-observability-architecture) — Observability Architecture
+1. Set `DATABASE_URL` to PostgreSQL with pgvector enabled.
+2. Set `NEXT_PUBLIC_SITE_URL` to the real public origin.
+3. Set `Z_AI_API_KEY` if you want live AI replies.
+4. Set `DEMO_LOGIN_ENABLED="false"` — it is already off by default in production.
+5. Run migrations with `npm run db:migrate` rather than `db:push`.
+6. Serve the standalone build behind Caddy or your platform's proxy.
+
+> [!IMPORTANT]
+> Authentication cookies are `Secure` in production, so the site must be served over HTTPS. Terminate TLS at the proxy, not in the Node process.
 
 ---
 
-## License
+## Troubleshooting
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+<details>
+<summary><strong>The sign-in page keeps redirecting to the dashboard</strong></summary>
+
+The auth pages validate the session server-side and redirect only when it is genuinely valid. If you have an old or corrupt `nexus_session` cookie from a previous database, clear it for the site once. The next sign-in will replace it.
+</details>
+
+<details>
+<summary><strong>"Invalid email or password" for every demo account</strong></summary>
+
+The seeded hashes no longer match `DEMO_PASSWORD`. Run `npm run db:backfill-auth`, or re-run `npm run db:seed` followed by `npm run db:seed-roles`.
+</details>
+
+<details>
+<summary><strong>Prisma complains that the client is out of date</strong></summary>
+
+Run `npm run db:generate` after any schema change, then restart the dev server.
+</details>
+
+<details>
+<summary><strong>Port 3100 is already in use</strong></summary>
+
+Stop the previous dev server, or start on another port with `npx next dev -p 3101` and update `NEXT_PUBLIC_SITE_URL` to match.
+</details>
+
+<details>
+<summary><strong>The AI assistant answers with canned text</strong></summary>
+
+That is the deterministic fallback. Add `Z_AI_API_KEY` to `.env` and restart to use the live provider.
+</details>
+
+<details>
+<summary><strong>I changed the schema and the demo data disappeared</strong></summary>
+
+`db:push` can accept data loss, and `db:reset` is destructive by design. Re-run `npm run db:seed` and `npm run db:seed-roles` to restore the demo world.
+</details>
+
+<details>
+<summary><strong>Where are the verification and reset links?</strong></summary>
+
+In development they are printed to the server log (`dev.log`) and returned by the API. Outside development, set `AUTH_EXPOSE_LINKS=true` only if you understand the risk.
+</details>
 
 ---
 
 ## Contributing
 
-Contributions are welcome! Please see the following resources:
+Contributions are welcome. Keep the bar high and the diff honest:
 
-- **Git conventions**: Uses [Conventional Commits](https://www.conventionalcommits.org/)
-- **Type safety**: Run `npm run typecheck` before committing
-- **Linting**: Run `npm run lint` before committing
+1. **Fork and branch** from `main` with a descriptive name.
+2. **Follow Conventional Commits** — `feat(auth): add session revocation`, `fix(ui): stop stale redirects`, `docs: rewrite README`.
+3. **Run the checks** before pushing: `npm run typecheck`, `npm run lint`, `npm run build`.
+4. **Update the docs** when behaviour, routes or environment variables change.
+5. **Open a pull request** with the problem, the approach and the verification you ran.
 
-### Commit Format
+### Commit format
 
-```
+```text
 <type>(<scope>): <subject>
 
 <body>
 ```
 
-Types: `feat`, `fix`, `chore`, `docs`, `ui`, `refactor`, `perf`, `test`, `build`, `ci`, `style`, `revert`
+Useful types: `feat`, `fix`, `chore`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `style`, `revert`.
+
+### Where to start
+
+- Pick an issue labelled `good first issue`.
+- Improve the seeded demo story or add a missing runbook.
+- Add a test around an API route you rely on.
+- Tighten accessibility or reduced-motion behaviour in a view you use.
 
 ---
 
-*Built with ❤️ using Next.js, Prisma, shadcn/ui, and Z.ai*
+## License
+
+Released under the [MIT License](LICENSE).
+
+---
+
+<div align="center">
+
+**Built with care using Next.js, Prisma, shadcn/ui, Tailwind CSS, framer-motion and Z.ai.**
+
+If NEXUS helps you see your systems more clearly, a star is appreciated.
+
+</div>

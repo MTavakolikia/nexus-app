@@ -5,6 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { pageMetadata } from '@/lib/seo'
 import { FEATURE_GROUPS } from '@/lib/marketing-content'
+import { AnimatedGradientText } from '@/components/ui/magicui/animated-gradient-text'
+import { AnimatedShinyText } from '@/components/ui/magicui/animated-shiny-text'
+import { BlurFade } from '@/components/ui/magicui/blur-fade'
+import { MagicCard } from '@/components/ui/magicui/magic-card'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Features',
@@ -27,11 +31,15 @@ export default function FeaturesPage() {
       <section className="relative overflow-hidden border-b border-border/60">
         <div className="nexus-grid-bg pointer-events-none absolute inset-0 opacity-40" aria-hidden />
         <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-          <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] text-[11px] text-[var(--primary)]">
-            <Sparkles className="h-3 w-3" /> Product
+          <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] px-2.5 py-1 text-[11px]">
+            <Sparkles className="h-3 w-3 text-[var(--primary)]" />
+            <AnimatedShinyText className="text-[var(--foreground)]">Product</AnimatedShinyText>
           </Badge>
           <h1 className="mt-4 max-w-3xl text-balance text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-            Everything you need to operate modern software
+            Everything you need to operate{' '}
+            <AnimatedGradientText colorFrom="var(--primary)" colorTo="#38bdf8">
+              modern software
+            </AnimatedGradientText>
           </h1>
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
             NEXUS is not another dashboard. It is the shared context layer that makes your catalog, pipelines,
@@ -77,14 +85,18 @@ export default function FeaturesPage() {
             </div>
 
             <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {group.features.map((feature) => (
-                <div key={feature.title} className="rounded-xl border border-border/70 bg-card/40 p-5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-md border border-border/70 bg-muted/40 text-[var(--primary)]">
-                    <feature.icon className="h-4 w-4" />
-                  </span>
-                  <h3 className="mt-3 text-[13.5px] font-semibold">{feature.title}</h3>
-                  <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{feature.description}</p>
-                </div>
+              {group.features.map((feature, featureIndex) => (
+                <BlurFade key={feature.title} delay={Math.min(featureIndex * 0.05, 0.3)} className="h-full">
+                  <MagicCard className="h-full" gradientSize={180}>
+                    <div className="p-5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-md border border-border/70 bg-muted/40 text-[var(--primary)]">
+                        <feature.icon className="h-4 w-4" />
+                      </span>
+                      <h3 className="mt-3 text-[13.5px] font-semibold">{feature.title}</h3>
+                      <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{feature.description}</p>
+                    </div>
+                  </MagicCard>
+                </BlurFade>
               ))}
             </div>
           </div>
@@ -92,19 +104,21 @@ export default function FeaturesPage() {
       ))}
 
       <section className="mx-auto w-full max-w-4xl px-4 py-16 text-center sm:px-6">
-        <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">See the modules with real data</h2>
-        <p className="mx-auto mt-3 max-w-lg text-[14px] leading-relaxed text-muted-foreground">
-          The seeded demo workspace walks through a full incident: a deploy, a regression, a rollback and a
-          generated postmortem.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-          <Button asChild size="lg" className="h-10 gap-1.5 px-5 text-sm">
-            <Link href="/signup">Start free <ArrowRight className="h-4 w-4" /></Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="h-10 px-5 text-sm">
-            <Link href="/pricing">Compare plans</Link>
-          </Button>
-        </div>
+        <BlurFade>
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">See the modules with real data</h2>
+          <p className="mx-auto mt-3 max-w-lg text-[14px] leading-relaxed text-muted-foreground">
+            The seeded demo workspace walks through a full incident: a deploy, a regression, a rollback and a
+            generated postmortem.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+            <Button asChild size="lg" className="h-10 gap-1.5 px-5 text-sm">
+              <Link href="/signup">Start free <ArrowRight className="h-4 w-4" /></Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="h-10 px-5 text-sm">
+              <Link href="/pricing">Compare plans</Link>
+            </Button>
+          </div>
+        </BlurFade>
       </section>
     </>
   )

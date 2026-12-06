@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, CheckCircle2, Loader2, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ShimmerButton } from '@/components/ui/magicui/shimmer-button'
 import { AuthAlert, AuthCard, AuthField } from './auth-ui'
 
 export function ForgotPasswordForm() {
@@ -93,10 +94,10 @@ export function ForgotPasswordForm() {
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <Button type="submit" className="w-full gap-1.5" disabled={pending}>
+        <ShimmerButton type="submit" className="w-full gap-1.5" disabled={pending}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {pending ? 'Sending…' : 'Send reset link'}
-        </Button>
+        </ShimmerButton>
       </form>
     </AuthCard>
   )

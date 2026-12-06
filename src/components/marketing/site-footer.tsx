@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Github, Linkedin, Twitter } from 'lucide-react'
 import { BrandMark } from '@/components/auth/auth-ui'
+import { AnimatedShinyText } from '@/components/ui/magicui/animated-shiny-text'
 
 const columns = [
   {
@@ -86,7 +87,7 @@ export function SiteFooter() {
           <p>© {new Date().getFullYear()} NEXUS. All rights reserved.</p>
           <p className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" />
-            All systems operational
+            <AnimatedShinyText className="text-muted-foreground">All systems operational</AnimatedShinyText>
           </p>
         </div>
       </div>

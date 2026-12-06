@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { BrandMark } from '@/components/auth/auth-ui'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { AnimatedGradientText } from '@/components/ui/magicui/animated-gradient-text'
 
 const NAV = [
   { href: '/features', label: 'Product' },
@@ -29,7 +30,11 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label="NEXUS home">
           <BrandMark />
-          <span className="text-[15px] font-semibold tracking-tight">NEXUS</span>
+          <span className="text-[15px] font-semibold tracking-tight">
+            <AnimatedGradientText colorFrom="var(--foreground)" colorTo="#5eead4" speed={0.5}>
+              NEXUS
+            </AnimatedGradientText>
+          </span>
         </Link>
 
         <nav className="ml-4 hidden items-center gap-0.5 md:flex" aria-label="Main">
@@ -41,11 +46,17 @@ export function SiteHeader() {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'rounded-md px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
+                  'relative rounded-md px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
                   active && 'text-foreground',
                 )}
               >
                 {item.label}
+                {active && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-[var(--primary)] to-[#8b5cf6]"
+                  />
+                )}
               </Link>
             )
           })}

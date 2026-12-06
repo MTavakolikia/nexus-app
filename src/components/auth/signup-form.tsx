@@ -4,9 +4,9 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
+import { ShimmerButton } from '@/components/ui/magicui/shimmer-button'
 import { AuthAlert, AuthCard, AuthField, PasswordField, PasswordStrength } from './auth-ui'
 
 export function SignupForm() {
@@ -128,11 +128,11 @@ export function SignupForm() {
           </Label>
         </div>
 
-        <Button type="submit" className="w-full gap-1.5" disabled={pending}>
+        <ShimmerButton type="submit" className="w-full gap-1.5" disabled={pending}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {pending ? 'Creating account…' : 'Create account'}
           {!pending && <ArrowRight className="h-3.5 w-3.5" />}
-        </Button>
+        </ShimmerButton>
 
         <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
           New accounts join the demo organisation as a Developer. An email verification link is generated

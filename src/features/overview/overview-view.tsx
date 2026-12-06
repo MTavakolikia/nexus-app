@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Bot, Rocket, ArrowRight, Activity, Boxes, Siren, XCircle, Gauge } from 'lucide-react'
 import { timeAgo, dateShort, clockTime, ms } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { BlurFade } from '@/components/ui/magicui/blur-fade'
 
 const chartTooltipStyle = {
   backgroundColor: 'var(--popover)',
@@ -79,31 +80,41 @@ export function OverviewView() {
 
       {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <KpiCard
-          label="Services" value={k.services} sub="in catalog"
-          tooltip="All services registered in the catalog across every team."
-          onClick={() => navigate('services')}
-        />
-        <KpiCard
-          label="Deployments (30d)" value={k.deployments30d} sub="production + staging"
-          tooltip="Deployment frequency over the last 30 days, all environments."
-          onClick={() => navigate('deployments')}
-        />
-        <KpiCard
-          label="Active incidents" value={k.activeIncidents}
-          sub={k.activeIncidents ? 'needs attention' : 'all clear'}
-          onClick={() => navigate('incidents')}
-        />
-        <KpiCard
-          label="Failed builds (7d)" value={k.failedBuilds7d}
-          sub="pipeline failures"
-          tooltip="Deployments that failed any pipeline stage in the last 7 days."
-          onClick={() => navigate('deployments')}
-        />
-        <KpiCard
-          label="Availability (7d)" value={`${k.availability7d.toFixed(2)}%`} sub="error-budget based"
-          tooltip="Average production availability across emitting services over 7 days."
-        />
+        <BlurFade delay={0}>
+          <KpiCard
+            label="Services" value={k.services} sub="in catalog"
+            tooltip="All services registered in the catalog across every team."
+            onClick={() => navigate('services')}
+          />
+        </BlurFade>
+        <BlurFade delay={0.05}>
+          <KpiCard
+            label="Deployments (30d)" value={k.deployments30d} sub="production + staging"
+            tooltip="Deployment frequency over the last 30 days, all environments."
+            onClick={() => navigate('deployments')}
+          />
+        </BlurFade>
+        <BlurFade delay={0.1}>
+          <KpiCard
+            label="Active incidents" value={k.activeIncidents}
+            sub={k.activeIncidents ? 'needs attention' : 'all clear'}
+            onClick={() => navigate('incidents')}
+          />
+        </BlurFade>
+        <BlurFade delay={0.15}>
+          <KpiCard
+            label="Failed builds (7d)" value={k.failedBuilds7d}
+            sub="pipeline failures"
+            tooltip="Deployments that failed any pipeline stage in the last 7 days."
+            onClick={() => navigate('deployments')}
+          />
+        </BlurFade>
+        <BlurFade delay={0.2}>
+          <KpiCard
+            label="Availability (7d)" value={`${k.availability7d.toFixed(2)}%`} sub="error-budget based"
+            tooltip="Average production availability across emitting services over 7 days."
+          />
+        </BlurFade>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">

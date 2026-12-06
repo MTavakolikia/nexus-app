@@ -5,6 +5,11 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { pageMetadata } from '@/lib/seo'
 import { STATS, TEAM, VALUES } from '@/lib/marketing-content'
+import { AnimatedGradientText } from '@/components/ui/magicui/animated-gradient-text'
+import { AnimatedShinyText } from '@/components/ui/magicui/animated-shiny-text'
+import { BlurFade } from '@/components/ui/magicui/blur-fade'
+import { MagicCard } from '@/components/ui/magicui/magic-card'
+import { NumberTicker } from '@/components/ui/magicui/number-ticker'
 
 export const metadata: Metadata = pageMetadata({
   title: 'About',
@@ -38,11 +43,13 @@ export default function AboutPage() {
       <section className="relative overflow-hidden border-b border-border/60">
         <div className="nexus-grid-bg pointer-events-none absolute inset-0 opacity-40" aria-hidden />
         <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-          <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] text-[11px] text-[var(--primary)]">
-            <Compass className="h-3 w-3" /> About NEXUS
+          <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] px-2.5 py-1 text-[11px]">
+            <Compass className="h-3 w-3 text-[var(--primary)]" />
+            <AnimatedShinyText className="text-[var(--foreground)]">About NEXUS</AnimatedShinyText>
           </Badge>
           <h1 className="mt-4 max-w-3xl text-balance text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-            We think engineering tools should share a brain
+            We think engineering tools should share a{' '}
+            <AnimatedGradientText colorFrom="var(--primary)" colorTo="#38bdf8">brain</AnimatedGradientText>
           </h1>
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
             Modern teams run a dozen excellent tools that each know a fragment of the truth. NEXUS exists to join
@@ -82,7 +89,9 @@ export default function AboutPage() {
           <dl className="mt-4 grid grid-cols-2 gap-4">
             {STATS.map((stat) => (
               <div key={stat.label}>
-                <dt className="text-2xl font-semibold tracking-tight">{stat.value}</dt>
+                <dt className="text-2xl font-semibold tracking-tight">
+                  <NumberTicker value={stat.number} suffix={stat.suffix} decimalPlaces={stat.decimals} />
+                </dt>
                 <dd className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">{stat.label}</dd>
               </div>
             ))}
@@ -98,12 +107,14 @@ export default function AboutPage() {
           <h2 className="text-2xl font-semibold tracking-tight">How we got here</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {TIMELINE.map((item, i) => (
-              <div key={item.year} className="relative rounded-xl border border-border/70 bg-background/40 p-5">
-                <div className="font-mono text-[11px] font-semibold text-[var(--primary)]">{item.year}</div>
-                <h3 className="mt-2 text-sm font-semibold">{item.title}</h3>
-                <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground">{item.copy}</p>
-                <span className="absolute right-4 top-4 font-mono text-[10px] text-muted-foreground/40">0{i + 1}</span>
-              </div>
+              <BlurFade key={item.year} delay={i * 0.08} className="h-full">
+                <div className="relative h-full rounded-xl border border-border/70 bg-background/40 p-5">
+                  <div className="font-mono text-[11px] font-semibold text-[var(--primary)]">{item.year}</div>
+                  <h3 className="mt-2 text-sm font-semibold">{item.title}</h3>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground">{item.copy}</p>
+                  <span className="absolute right-4 top-4 font-mono text-[10px] text-muted-foreground/40">0{i + 1}</span>
+                </div>
+              </BlurFade>
             ))}
           </div>
         </div>
@@ -115,14 +126,18 @@ export default function AboutPage() {
           <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">Principles we design against</h2>
         </div>
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          {VALUES.map((value) => (
-            <div key={value.title} className="rounded-xl border border-border/70 bg-card/40 p-5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-md border border-border/70 bg-muted/40 text-[var(--primary)]">
-                <value.icon className="h-4 w-4" />
-              </span>
-              <h3 className="mt-3 text-sm font-semibold">{value.title}</h3>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{value.description}</p>
-            </div>
+          {VALUES.map((value, index) => (
+            <BlurFade key={value.title} delay={Math.min(index * 0.05, 0.25)} className="h-full">
+              <MagicCard className="h-full" gradientSize={180}>
+                <div className="p-5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-md border border-border/70 bg-muted/40 text-[var(--primary)]">
+                    <value.icon className="h-4 w-4" />
+                  </span>
+                  <h3 className="mt-3 text-sm font-semibold">{value.title}</h3>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{value.description}</p>
+                </div>
+              </MagicCard>
+            </BlurFade>
           ))}
         </div>
       </section>
@@ -137,18 +152,20 @@ export default function AboutPage() {
             </p>
           </div>
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {TEAM.map((member) => (
-              <div key={member.name} className="rounded-xl border border-border/70 bg-background/40 p-5">
-                <span
-                  className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-semibold text-white"
-                  style={{ background: member.color }}
-                >
-                  {member.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
-                </span>
-                <h3 className="mt-3 text-[13px] font-semibold">{member.name}</h3>
-                <p className="text-[11.5px] text-[var(--primary)]">{member.role}</p>
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">{member.focus}</p>
-              </div>
+            {TEAM.map((member, index) => (
+              <BlurFade key={member.name} delay={Math.min(index * 0.06, 0.24)} className="h-full">
+                <div className="h-full rounded-xl border border-border/70 bg-background/40 p-5">
+                  <span
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-semibold text-white"
+                    style={{ background: member.color }}
+                  >
+                    {member.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
+                  </span>
+                  <h3 className="mt-3 text-[13px] font-semibold">{member.name}</h3>
+                  <p className="text-[11.5px] text-[var(--primary)]">{member.role}</p>
+                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">{member.focus}</p>
+                </div>
+              </BlurFade>
             ))}
           </div>
         </div>

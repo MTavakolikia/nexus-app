@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { cn } from '@/lib/utils'
+import { AnimatedGradientText } from '@/components/ui/magicui/animated-gradient-text'
+import { PageTransition } from '@/components/ui/magicui/page-transition'
 import { useAppStore, type ViewKey } from '@/stores/app-store'
 import { isPathActive, labelForPath, viewToHref } from '@/lib/routes'
 import { useBootstrap } from '@/features/use-platform'
@@ -132,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Topbar />
         <main id="nexus-main" className="flex-1 overflow-y-auto scrollbar-thin">
           <div className="mx-auto w-full max-w-[1400px] px-4 py-5 md:px-6 lg:px-8">
-            {children}
+            <PageTransition>{children}</PageTransition>
           </div>
         </main>
       </div>
@@ -163,7 +165,11 @@ function Brand({ collapsed }: { collapsed: boolean }) {
         <BrandMark />
         {!collapsed && (
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold tracking-tight">NEXUS</div>
+            <div className="truncate text-sm font-semibold tracking-tight">
+              <AnimatedGradientText colorFrom="var(--sidebar-foreground)" colorTo="#5eead4" speed={0.6}>
+                NEXUS
+              </AnimatedGradientText>
+            </div>
             <div className="truncate text-[10px] text-muted-foreground">{boot?.org.name ?? 'Acme Engineering'}</div>
           </div>
         )}
@@ -199,11 +205,17 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'group flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                    'group relative flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] font-medium text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                     active && 'bg-sidebar-accent text-sidebar-accent-foreground',
                     collapsed && 'justify-center px-0',
                   )}
                 >
+                  {active && (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-y-1 left-0 w-0.5 rounded-full bg-gradient-to-b from-[var(--primary)] to-[#8b5cf6]"
+                    />
+                  )}
                   <item.icon className={cn('h-4 w-4 shrink-0', active && 'text-[var(--primary)]')} />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                   {!collapsed && badge ? (

@@ -4,6 +4,10 @@ import { ArrowRight, CheckCircle2, Fingerprint, KeyRound, Lock, ScrollText, Shie
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { pageMetadata } from '@/lib/seo'
+import { AnimatedGradientText } from '@/components/ui/magicui/animated-gradient-text'
+import { AnimatedShinyText } from '@/components/ui/magicui/animated-shiny-text'
+import { BlurFade } from '@/components/ui/magicui/blur-fade'
+import { MagicCard } from '@/components/ui/magicui/magic-card'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Security',
@@ -63,11 +67,13 @@ export default function SecurityPage() {
       <section className="relative overflow-hidden border-b border-border/60">
         <div className="nexus-grid-bg pointer-events-none absolute inset-0 opacity-40" aria-hidden />
         <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-          <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] text-[11px] text-[var(--primary)]">
-            <ShieldCheck className="h-3 w-3" /> Trust center
+          <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] px-2.5 py-1 text-[11px]">
+            <ShieldCheck className="h-3 w-3 text-[var(--primary)]" />
+            <AnimatedShinyText className="text-[var(--foreground)]">Trust center</AnimatedShinyText>
           </Badge>
           <h1 className="mt-4 max-w-3xl text-balance text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-            Security is a property of the architecture
+            Security is a property of the{' '}
+            <AnimatedGradientText colorFrom="var(--primary)" colorTo="#38bdf8">architecture</AnimatedGradientText>
           </h1>
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
             NEXUS is built for teams who must prove how access and data are handled. The controls below are
@@ -85,14 +91,18 @@ export default function SecurityPage() {
 
       <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {PILLARS.map((pillar) => (
-            <div key={pillar.title} className="rounded-xl border border-border/70 bg-card/40 p-5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-muted/40 text-[var(--primary)]">
-                <pillar.icon className="h-4 w-4" />
-              </span>
-              <h2 className="mt-3 text-[13.5px] font-semibold">{pillar.title}</h2>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground">{pillar.copy}</p>
-            </div>
+          {PILLARS.map((pillar, index) => (
+            <BlurFade key={pillar.title} delay={Math.min(index * 0.05, 0.3)} className="h-full">
+              <MagicCard className="h-full" gradientSize={180}>
+                <div className="p-5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-muted/40 text-[var(--primary)]">
+                    <pillar.icon className="h-4 w-4" />
+                  </span>
+                  <h2 className="mt-3 text-[13.5px] font-semibold">{pillar.title}</h2>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground">{pillar.copy}</p>
+                </div>
+              </MagicCard>
+            </BlurFade>
           ))}
         </div>
       </section>

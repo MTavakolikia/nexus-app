@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { AuthAlert, AuthCard, AuthField, PasswordField } from './auth-ui'
+import { ShimmerButton } from '@/components/ui/magicui/shimmer-button'
 import type { DemoAccount } from '@/lib/demo-accounts'
 
 const ROLE_META: Record<string, { label: string; className: string }> = {
@@ -128,11 +129,11 @@ export function LoginForm({ demoAccounts = [] }: { demoAccounts?: DemoAccount[] 
           </Label>
         </div>
 
-        <Button type="submit" className="w-full gap-1.5" disabled={busy}>
+        <ShimmerButton type="submit" className="w-full gap-1.5" disabled={busy}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {pending ? 'Signing in…' : 'Sign in'}
           {!pending && <ArrowRight className="h-3.5 w-3.5" />}
-        </Button>
+        </ShimmerButton>
       </form>
 
       {demoAccounts.length > 0 ? (

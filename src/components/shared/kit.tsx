@@ -4,6 +4,7 @@
 import { cn } from '@/lib/utils'
 import { CheckCircle2, AlertTriangle, XCircle, HelpCircle, ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { NumberTicker } from '@/components/ui/magicui/number-ticker'
 import type { ReactNode } from 'react'
 
 // ── Status semantics ─────────────────────────────────────────────────────────
@@ -111,12 +112,19 @@ export function KpiCard({
 }) {
   const body = (
     <div
-      className={cn('nexus-card p-4 transition-colors', onClick && 'cursor-pointer hover:border-ring/50')}
+      className={cn(
+        'nexus-card group relative overflow-hidden p-4 transition-all duration-200',
+        onClick && 'cursor-pointer hover:-translate-y-0.5 hover:border-ring/50 hover:shadow-[0_8px_28px_-18px_color-mix(in_oklch,var(--primary)_75%,transparent)]',
+      )}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       onClick={onClick}
       onKeyDown={(e) => { if (onClick && (e.key === 'Enter' || e.key === ' ')) onClick() }}
     >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--primary)]/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-muted-foreground">{label}</span>
         {trend != null && (
@@ -127,7 +135,9 @@ export function KpiCard({
           </span>
         )}
       </div>
-      <div className="mt-1.5 font-mono text-2xl font-semibold tracking-tight">{value}</div>
+      <div className="mt-1.5 font-mono text-2xl font-semibold tracking-tight">
+        {typeof value === 'number' ? <NumberTicker value={value} /> : value}
+      </div>
       {sub && <div className="mt-0.5 text-[11px] text-muted-foreground">{sub}</div>}
     </div>
   )

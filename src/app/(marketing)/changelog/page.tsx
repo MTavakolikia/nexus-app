@@ -5,6 +5,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { pageMetadata } from '@/lib/seo'
 import { CHANGELOG } from '@/lib/marketing-content'
+import { AnimatedGradientText } from '@/components/ui/magicui/animated-gradient-text'
+import { AnimatedShinyText } from '@/components/ui/magicui/animated-shiny-text'
+import { BlurFade } from '@/components/ui/magicui/blur-fade'
 
 export const metadata: Metadata = pageMetadata({
   title: 'Changelog',
@@ -19,10 +22,13 @@ export default function ChangelogPage() {
       <section className="relative overflow-hidden border-b border-border/60">
         <div className="nexus-grid-bg pointer-events-none absolute inset-0 opacity-40" aria-hidden />
         <div className="relative mx-auto w-full max-w-4xl px-4 py-16 sm:px-6">
-          <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] text-[11px] text-[var(--primary)]">
-            <Rss className="h-3 w-3" /> Changelog
+          <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] px-2.5 py-1 text-[11px]">
+            <Rss className="h-3 w-3 text-[var(--primary)]" />
+            <AnimatedShinyText className="text-[var(--foreground)]">Changelog</AnimatedShinyText>
           </Badge>
-          <h1 className="mt-4 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">What shipped</h1>
+          <h1 className="mt-4 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
+            <AnimatedGradientText colorFrom="var(--foreground)" colorTo="#38bdf8">What shipped</AnimatedGradientText>
+          </h1>
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
             Product and platform changes, in reverse chronological order. Every entry maps to something you can
             try in the workspace.
@@ -32,22 +38,24 @@ export default function ChangelogPage() {
 
       <section className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
         <div className="space-y-8">
-          {CHANGELOG.map((entry) => (
-            <article key={entry.version} className="relative border-l border-border/70 pl-6">
-              <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-[var(--primary)]" />
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold">v{entry.version}</h2>
-                <span className="text-[11px] text-muted-foreground">{entry.date}</span>
-              </div>
-              <h3 className="mt-1 text-lg font-semibold tracking-tight">{entry.title}</h3>
-              <ul className="mt-3 space-y-1.5">
-                {entry.items.map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-[12.5px] text-muted-foreground">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[var(--primary)]" /> {item}
-                  </li>
-                ))}
-              </ul>
-            </article>
+          {CHANGELOG.map((entry, index) => (
+            <BlurFade key={entry.version} delay={Math.min(index * 0.06, 0.3)}>
+              <article className="relative border-l border-border/70 pl-6">
+                <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-[var(--primary)]" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold">v{entry.version}</h2>
+                  <span className="text-[11px] text-muted-foreground">{entry.date}</span>
+                </div>
+                <h3 className="mt-1 text-lg font-semibold tracking-tight">{entry.title}</h3>
+                <ul className="mt-3 space-y-1.5">
+                  {entry.items.map((item) => (
+                    <li key={item} className="flex items-start gap-2 text-[12.5px] text-muted-foreground">
+                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[var(--primary)]" /> {item}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            </BlurFade>
           ))}
         </div>
 

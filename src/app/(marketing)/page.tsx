@@ -11,6 +11,16 @@ import {
 } from '@/components/ui/accordion'
 import { pageMetadata } from '@/lib/seo'
 import { FAQS, MODULES, STATS, TRUSTED_BY } from '@/lib/marketing-content'
+import { AnimatedGradientText } from '@/components/ui/magicui/animated-gradient-text'
+import { AnimatedShinyText } from '@/components/ui/magicui/animated-shiny-text'
+import { BlurFade } from '@/components/ui/magicui/blur-fade'
+import { BorderBeam } from '@/components/ui/magicui/border-beam'
+import { MagicCard } from '@/components/ui/magicui/magic-card'
+import { Marquee } from '@/components/ui/magicui/marquee'
+import { Meteors } from '@/components/ui/magicui/meteors'
+import { NumberTicker } from '@/components/ui/magicui/number-ticker'
+import { RetroGrid } from '@/components/ui/magicui/retro-grid'
+import { WordRotate } from '@/components/ui/magicui/word-rotate'
 
 export const metadata: Metadata = pageMetadata({
   title: 'NEXUS — AI-Native Engineering Control Plane',
@@ -38,6 +48,7 @@ export default function HomePage() {
       {/* Hero */}
       <section className="relative overflow-hidden border-b border-border/60">
         <div className="nexus-grid-bg pointer-events-none absolute inset-0 opacity-50" aria-hidden />
+        <Meteors number={20} className="opacity-40" />
         <div
           className="pointer-events-none absolute left-1/2 top-0 h-[28rem] w-[42rem] -translate-x-1/2 rounded-full opacity-20 blur-3xl"
           style={{ background: 'radial-gradient(ellipse, color-mix(in oklch, var(--primary) 60%, transparent), transparent 70%)' }}
@@ -45,15 +56,30 @@ export default function HomePage() {
         />
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-16 pt-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-24">
           <div>
-            <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] bg-[color-mix(in_oklch,var(--primary)_8%,transparent)] px-2.5 py-1 text-[11px] font-medium text-[var(--primary)]">
-              <Sparkles className="h-3 w-3" /> AI-native engineering control plane
+            <Badge variant="outline" className="gap-1.5 border-[color-mix(in_oklch,var(--primary)_45%,transparent)] bg-[color-mix(in_oklch,var(--primary)_8%,transparent)] px-2.5 py-1 text-[11px] font-medium">
+              <Sparkles className="h-3 w-3 text-[var(--primary)]" />
+              <AnimatedShinyText className="text-[var(--foreground)]">AI-native engineering control plane</AnimatedShinyText>
             </Badge>
             <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-              Know what changed, what broke, and what to do next.
+              Know what changed, what broke, and{' '}
+              <AnimatedGradientText colorFrom="var(--primary)" colorTo="#8b5cf6">
+                what to do next.
+              </AnimatedGradientText>
             </h1>
             <p className="mt-5 max-w-xl text-pretty text-[15px] leading-relaxed text-muted-foreground">
               NEXUS connects delivery, runtime and incident context around a single service identity — so
               engineers and an evidence-grounded AI assistant can move from symptom to fix without switching tools.
+            </p>
+            <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--success)] opacity-75" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--success)]" />
+              </span>
+              Live context for{' '}
+              <WordRotate
+                words={['deployments', 'observability', 'incidents', 'AI investigations', 'feature flags']}
+                className="font-medium text-foreground"
+              />
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-2.5">
               <Button asChild size="lg" className="h-10 gap-1.5 px-5 text-sm">
@@ -74,24 +100,31 @@ export default function HomePage() {
             </p>
           </div>
 
-          <ProductPreview />
+          <BlurFade delay={0.15} yOffset={14}>
+            <ProductPreview />
+          </BlurFade>
         </div>
 
         <div className="relative border-t border-border/60 bg-card/20">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-5 sm:px-6">
-            <span className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/60">
+          <div className="mx-auto flex w-full max-w-6xl items-center gap-6 px-4 py-5 sm:px-6">
+            <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/60">
               Trusted by platform teams at
             </span>
-            {TRUSTED_BY.map((name) => (
-              <span key={name} className="text-sm font-semibold tracking-tight text-muted-foreground/50">{name}</span>
-            ))}
+            <Marquee
+              duration={26}
+              className="[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+            >
+              {TRUSTED_BY.map((name) => (
+                <span key={name} className="text-sm font-semibold tracking-tight text-muted-foreground/50">{name}</span>
+              ))}
+            </Marquee>
           </div>
         </div>
       </section>
 
       {/* Modules */}
       <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
-        <div className="mx-auto max-w-2xl text-center">
+        <BlurFade className="mx-auto max-w-2xl text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">One control plane</p>
           <h2 className="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
             Nine modules that finally share context
@@ -100,31 +133,31 @@ export default function HomePage() {
             Every module writes to the same service identity, so a deploy, a trace and an incident are three views
             of one story instead of three disconnected tools.
           </p>
-        </div>
+        </BlurFade>
 
         <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {MODULES.map((module) => (
-            <Link
-              key={module.key}
-              href={module.href}
-              className="group rounded-xl border border-border/70 bg-card/40 p-5 transition-colors hover:border-[color-mix(in_oklch,var(--primary)_40%,transparent)] hover:bg-card"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-muted/40 text-[var(--primary)]">
-                <module.icon className="h-4 w-4" />
-              </span>
-              <h3 className="mt-3 flex items-center gap-1 text-sm font-semibold">
-                {module.title}
-                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
-              </h3>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{module.description}</p>
-              <ul className="mt-3 space-y-1">
-                {module.bullets.map((bullet) => (
-                  <li key={bullet} className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground/80">
-                    <span className="h-1 w-1 rounded-full bg-[var(--primary)]" /> {bullet}
-                  </li>
-                ))}
-              </ul>
-            </Link>
+          {MODULES.map((module, index) => (
+            <BlurFade key={module.key} delay={Math.min(index * 0.04, 0.28)} className="h-full">
+              <MagicCard className="h-full" gradientSize={200}>
+                <Link href={module.href} className="group block p-5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-muted/40 text-[var(--primary)]">
+                    <module.icon className="h-4 w-4" />
+                  </span>
+                  <h3 className="mt-3 flex items-center gap-1 text-sm font-semibold">
+                    {module.title}
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+                  </h3>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{module.description}</p>
+                  <ul className="mt-3 space-y-1">
+                    {module.bullets.map((bullet) => (
+                      <li key={bullet} className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground/80">
+                        <span className="h-1 w-1 rounded-full bg-[var(--primary)]" /> {bullet}
+                      </li>
+                    ))}
+                  </ul>
+                </Link>
+              </MagicCard>
+            </BlurFade>
           ))}
         </div>
       </section>
@@ -165,14 +198,24 @@ export default function HomePage() {
 
       {/* Stats */}
       <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
-        <div className="grid gap-3 rounded-2xl border border-border/70 bg-gradient-to-b from-card/60 to-card/20 p-6 sm:grid-cols-2 lg:grid-cols-4 lg:p-8">
-          {STATS.map((stat) => (
-            <div key={stat.label} className="text-center lg:text-left">
-              <div className="text-3xl font-semibold tracking-tight text-foreground">{stat.value}</div>
-              <div className="mt-1 text-[12px] text-muted-foreground">{stat.label}</div>
-            </div>
-          ))}
-        </div>
+        <BlurFade>
+          <div className="relative grid gap-3 overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-b from-card/60 to-card/20 p-6 sm:grid-cols-2 lg:grid-cols-4 lg:p-8">
+            <BorderBeam size={280} duration={18} colorFrom="#5eead4" colorTo="#8b5cf6" />
+            {STATS.map((stat) => (
+              <div key={stat.label} className="text-center lg:text-left">
+                <div className="text-3xl font-semibold tracking-tight text-foreground">
+                  <NumberTicker
+                    value={stat.number}
+                    suffix={stat.suffix}
+                    decimalPlaces={stat.decimals}
+                    duration={1.6}
+                  />
+                </div>
+                <div className="mt-1 text-[12px] text-muted-foreground">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </BlurFade>
         <p className="mt-2 text-center text-[10.5px] text-muted-foreground/60">
           Illustrative outcomes from the reference implementation.
         </p>
@@ -180,7 +223,7 @@ export default function HomePage() {
 
       {/* Testimonial */}
       <section className="border-y border-border/60 bg-card/20">
-        <div className="mx-auto w-full max-w-4xl px-4 py-16 text-center sm:px-6">
+        <BlurFade className="mx-auto w-full max-w-4xl px-4 py-16 text-center sm:px-6">
           <div className="mx-auto flex w-fit items-center gap-0.5 text-[var(--warning)]" aria-label="5 out of 5">
             {[0, 1, 2, 3, 4].map((i) => <Star key={i} className="h-3.5 w-3.5 fill-current" />)}
           </div>
@@ -195,15 +238,15 @@ export default function HomePage() {
               <div className="text-[11px] text-muted-foreground">Platform Engineering · Acme</div>
             </div>
           </div>
-        </div>
+        </BlurFade>
       </section>
 
       {/* FAQ */}
       <section className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 lg:py-24">
-        <div className="text-center">
+        <BlurFade className="text-center">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">Questions</p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight">Answers before you sign up</h2>
-        </div>
+        </BlurFade>
         <Accordion type="single" collapsible className="mt-8">
           {FAQS.map((faq, i) => (
             <AccordionItem key={faq.q} value={`faq-${i}`}>
@@ -216,10 +259,13 @@ export default function HomePage() {
 
       {/* CTA */}
       <section className="relative overflow-hidden border-t border-border/60">
-        <div className="nexus-grid-bg pointer-events-none absolute inset-0 opacity-40" aria-hidden />
-        <div className="relative mx-auto w-full max-w-4xl px-4 py-16 text-center sm:px-6 lg:py-24">
+        <RetroGrid angle={72} cellSize={52} opacity={0.22} />
+        <BlurFade className="relative mx-auto w-full max-w-4xl px-4 py-16 text-center sm:px-6 lg:py-24">
           <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-            Give your team one source of engineering truth
+            Give your team one source of{' '}
+            <AnimatedGradientText colorFrom="var(--primary)" colorTo="#8b5cf6">
+              engineering truth
+            </AnimatedGradientText>
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-[14.5px] leading-relaxed text-muted-foreground">
             Explore the seeded demo workspace in under a minute, or talk to us about connecting your real estate.
@@ -232,7 +278,7 @@ export default function HomePage() {
               <Link href="/contact?topic=demo">Book a demo</Link>
             </Button>
           </div>
-        </div>
+        </BlurFade>
       </section>
     </>
   )
@@ -243,6 +289,7 @@ function ProductPreview() {
     <div className="relative">
       <div className="pointer-events-none absolute -inset-3 rounded-2xl bg-[color-mix(in_oklch,var(--primary)_10%,transparent)] blur-2xl" aria-hidden />
       <div className="relative overflow-hidden rounded-xl border border-border/80 bg-[#0c0f13] shadow-2xl">
+        <BorderBeam size={260} duration={14} colorFrom="#5eead4" colorTo="#f59e0b" />
         <div className="flex items-center gap-1.5 border-b border-white/10 px-3 py-2">
           <span className="h-2 w-2 rounded-full bg-[#ff5f57]" />
           <span className="h-2 w-2 rounded-full bg-[#febc2e]" />

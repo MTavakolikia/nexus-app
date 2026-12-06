@@ -414,6 +414,7 @@ The project contains architectural decision records accessible in-app and in the
 | Runtime | Node.js 22 |
 | Language | TypeScript 5 |
 | Styling | Tailwind CSS 4 (semantic tokens) |
+| Motion | framer-motion + local Magic UI primitives (`src/components/ui/magicui`) |
 | Fonts | Geist / Geist Mono |
 
 ### Data & State

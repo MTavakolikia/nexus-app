@@ -6,6 +6,7 @@ import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BlurFade } from '@/components/ui/magicui/blur-fade'
 
 export function BrandMark({ className }: { className?: string }) {
   return (
@@ -33,7 +34,7 @@ export function AuthCard({
   footer?: React.ReactNode
 }) {
   return (
-    <div className="w-full">
+    <BlurFade className="w-full" yOffset={10}>
       <Link href="/" className="mb-8 inline-flex items-center gap-2.5 lg:hidden">
         <BrandMark />
         <span className="text-sm font-semibold tracking-tight">NEXUS</span>
@@ -42,7 +43,7 @@ export function AuthCard({
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
       <div className="mt-7">{children}</div>
       {footer && <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div>}
-    </div>
+    </BlurFade>
   )
 }
 

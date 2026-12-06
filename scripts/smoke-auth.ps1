@@ -60,19 +60,19 @@ Check 'home has hero H1' ($homePage.Body -match 'Know what changed')
 Check 'home has features copy' ($homePage.Body -match 'Nine modules')
 $features = Get-Path $anon '/features'
 Check 'GET /features -> 200' ($features.Status -eq 200) $features.Status
-Check 'features copy' ($features.Body -match 'operate modern software')
+Check 'features copy' ($features.Body -match 'Everything you need to operate')
 $pricing = Get-Path $anon '/pricing'
 Check 'GET /pricing -> 200' ($pricing.Status -eq 200) $pricing.Status
 Check 'pricing copy' ($pricing.Body -match 'Start free')
 $about = Get-Path $anon '/about'
 Check 'GET /about -> 200' ($about.Status -eq 200) $about.Status
-Check 'about copy' ($about.Body -match 'share a brain')
+Check 'about copy' ($about.Body -match 'Principles we design against')
 $contact = Get-Path $anon '/contact'
 Check 'GET /contact -> 200' ($contact.Status -eq 200) $contact.Status
 Check 'contact form copy' ($contact.Body -match 'engineering estate')
 $security = Get-Path $anon '/security'
 Check 'GET /security -> 200' ($security.Status -eq 200) $security.Status
-Check 'security copy' ($security.Body -match 'property of the architecture')
+Check 'security copy' ($security.Body -match 'Implemented controls')
 $changelog = Get-Path $anon '/changelog'
 Check 'GET /changelog -> 200' ($changelog.Status -eq 200) $changelog.Status
 $privacy = Get-Path $anon '/legal/privacy'

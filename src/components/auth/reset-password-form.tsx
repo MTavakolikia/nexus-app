@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ShimmerButton } from '@/components/ui/magicui/shimmer-button'
 import { AuthAlert, AuthCard, PasswordField, PasswordStrength } from './auth-ui'
 
 export function ResetPasswordForm() {
@@ -115,10 +116,10 @@ export function ResetPasswordForm() {
           onChange={(e) => setConfirm(e.target.value)}
           required
         />
-        <Button type="submit" className="w-full gap-1.5" disabled={pending}>
+        <ShimmerButton type="submit" className="w-full gap-1.5" disabled={pending}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {pending ? 'Updating…' : 'Update password'}
-        </Button>
+        </ShimmerButton>
       </form>
     </AuthCard>
   )

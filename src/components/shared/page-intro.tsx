@@ -2,6 +2,8 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { AnimatedShinyText } from '@/components/ui/magicui/animated-shiny-text'
+import { BorderBeam } from '@/components/ui/magicui/border-beam'
 
 export interface PageIntroProps {
   /** Small uppercase label, e.g. "Platform". */
@@ -40,6 +42,7 @@ export function PageIntro({
       )}
     >
       <div className="nexus-grid-bg pointer-events-none absolute inset-0 opacity-70" aria-hidden />
+      <BorderBeam size={200} duration={26} colorFrom="#5eead4" colorTo="#6366f1" className="opacity-70" />
       <div
         className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full opacity-40 blur-3xl"
         style={{ background: 'radial-gradient(circle, color-mix(in oklch, var(--primary) 40%, transparent), transparent 70%)' }}
@@ -62,7 +65,7 @@ export function PageIntro({
 
           <div className="mb-1.5 flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[var(--primary)]">
             {icon}
-            <span>{eyebrow}</span>
+            <AnimatedShinyText className="text-[var(--primary)]">{eyebrow}</AnimatedShinyText>
           </div>
 
           <h1 className="text-balance text-xl font-semibold tracking-tight md:text-[26px] md:leading-tight">

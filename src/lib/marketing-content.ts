@@ -345,10 +345,10 @@ export const CHANGELOG = [
 ]
 
 export const STATS = [
-  { value: '63%', label: 'faster mean time to recovery' },
-  { value: '4.2×', label: 'more deploys per week' },
-  { value: '9', label: 'integrated modules' },
-  { value: '99.95%', label: 'uptime target' },
+  { value: '63%', number: 63, suffix: '%', decimals: 0, label: 'faster mean time to recovery' },
+  { value: '4.2×', number: 4.2, suffix: '×', decimals: 1, label: 'more deploys per week' },
+  { value: '9', number: 9, suffix: '', decimals: 0, label: 'integrated modules' },
+  { value: '99.95%', number: 99.95, suffix: '%', decimals: 2, label: 'uptime target' },
 ]
 
 export const TRUSTED_BY = ['Northwind', 'Contoso', 'Fabrikam', 'Initech', 'Umbrella', 'Globex']

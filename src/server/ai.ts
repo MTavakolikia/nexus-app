@@ -1,6 +1,6 @@
 // AI Engineering Assistant (ADR-007).
 // AIProvider abstraction with two implementations:
-//  - ZaiProvider: routes tool selection + synthesis through the Z.ai SDK (backend only)
+//  - RemoteAiProvider: synthesises answers with any OpenAI-compatible chat API (backend only)
 //  - MockAIProvider: deterministic rule-based investigator (demo resilience, no external calls)
 // The model NEVER touches the database: it selects explicit, zod-validated tools and
 // the server executes them and returns scoped results. High-level activity trace only.
@@ -235,30 +235,25 @@ export class MockAiProvider implements AiProvider {
   }
 }
 
-export class ZaiProvider implements AiProvider {
-  name = 'ZaiProvider'
+export class RemoteAiProvider implements AiProvider {
+  name = 'RemoteAiProvider'
+
   async investigate(question: string): Promise<AiChatResponse> {
     // Phase 1 — deterministic pre-router gathers tool context (server-side).
     const { steps, context } = await runPlannedTools(question)
     const conv = await db.aIConversation.create({ data: { userId: 'demo', title: question.slice(0, 60) } })
 
     // Phase 2 — LLM synthesis over scoped tool results.
-    const { default: ZAI } = await import('z-ai-web-dev-sdk')
-    const zai = await ZAI.create()
     const system = [
       'You are the NEXUS Engineering Assistant. You investigate questions about services, deployments, performance, incidents and engineering knowledge.',
       'You are given: (1) the user question, (2) a tool activity trace, (3) scoped tool results as JSON.',
       'Rules: answer ONLY from the provided data; cite concrete refs (DPL-*, INC-*, routes, request IDs); be concise and technical; use markdown with short bold labels; never invent data; if data is missing say so.',
       'End with a line "Confidence: NN%" (your calibrated confidence as a multiple of 5).',
     ].join(' ')
-    const completion = await zai.chat.completions.create({
-      messages: [
-        { role: 'assistant', content: system },
-        { role: 'user', content: `Question: ${question}\n\nTool trace:\n${steps.map((s) => `- ${s.tool}: ${s.summary}`).join('\n')}\n\nTool results JSON:\n${safeJson(context).slice(0, 14000)}` },
-      ],
-      thinking: { type: 'disabled' },
-    })
-    const raw = completion.choices[0]?.message?.content ?? ''
+    const raw = await completeChat([
+      { role: 'system', content: system },
+      { role: 'user', content: `Question: ${question}\n\nTool trace:\n${steps.map((s) => `- ${s.tool}: ${s.summary}`).join('\n')}\n\nTool results JSON:\n${safeJson(context).slice(0, 14000)}` },
+    ])
     const confMatch = /Confidence:\s*(\d{1,3})%/i.exec(raw)
     const confidence = confMatch ? Math.min(0.97, Math.max(0.3, Number(confMatch[1]) / 100)) : 0.72
     const answer = raw.replace(/\n?Confidence:\s*\d{1,3}%.*$/i, '').trim() || raw
@@ -269,6 +264,33 @@ export class ZaiProvider implements AiProvider {
       conv.id,
     )
   }
+}
+
+interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string }
+
+/**
+ * Calls an OpenAI-compatible chat completions endpoint.
+ * Configure with AI_API_KEY, AI_BASE_URL (default https://api.openai.com/v1)
+ * and AI_MODEL (default gpt-4o-mini). The provider is only selected when a
+ * key is present; otherwise the deterministic provider handles the request.
+ */
+async function completeChat(messages: ChatMessage[]): Promise<string> {
+  const base = (process.env.AI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '')
+  const model = process.env.AI_MODEL ?? 'gpt-4o-mini'
+  const response = await fetch(`${base}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env.AI_API_KEY ?? ''}`,
+    },
+    body: JSON.stringify({ model, messages, temperature: 0.2 }),
+  })
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(`AI provider returned ${response.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`)
+  }
+  const payload = (await response.json()) as { choices?: { message?: { content?: string } }[] }
+  return payload.choices?.[0]?.message?.content ?? ''
 }
 
 function inferActions(question: string): { action: string; label: string }[] {
@@ -290,7 +312,8 @@ function safeJson(v: unknown): string {
 }
 
 export function getAiProvider(): AiProvider {
-  return process.env.NEXUS_AI_PROVIDER === 'mock' ? new MockAiProvider() : new ZaiProvider()
+  if (process.env.NEXUS_AI_PROVIDER === 'mock' || !process.env.AI_API_KEY) return new MockAiProvider()
+  return new RemoteAiProvider()
 }
 
 export { MockAiProvider as MockProviderName }

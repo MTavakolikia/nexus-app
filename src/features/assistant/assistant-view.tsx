@@ -272,7 +272,7 @@ export function AssistantView() {
             </Button>
           </form>
           <div className="mt-1.5 flex items-center gap-3 px-1 text-[10px] text-muted-foreground">
-            <span className="flex items-center gap-1"><Cpu className="h-3 w-3" /> AIProvider abstraction — Z.ai provider with deterministic fallback</span>
+            <span className="flex items-center gap-1"><Cpu className="h-3 w-3" /> AIProvider abstraction — OpenAI-compatible provider with deterministic fallback</span>
             <span className="hidden items-center gap-1 sm:flex"><Gauge className="h-3 w-3" /> tools: getService · listDeployments · getMetrics · getIncidents · getLogs · getPerformanceData · searchKnowledge · getArchitecture</span>
           </div>
         </div>

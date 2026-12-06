@@ -596,7 +596,7 @@ Roles: USER, DEVELOPER, ENGINEER, TEAM_LEAD, ADMIN, PLATFORM_ADMIN, SECURITY_ADM
 The AI assistant must reason over NEXUS data without raw database access.
 
 ## Decision
-An AIProvider abstraction (Z.ai provider + deterministic MockProvider fallback) with explicit, zod-validated tools: getService, listDeployments, getMetrics, getIncidents, getPerformanceData, searchKnowledge, getArchitecture. The model selects tools; the server executes them and returns scoped results. Tool calls are logged to the audit trail. Destructive actions (rollback, incident creation) always require explicit user confirmation in the UI — the assistant can only propose.
+An AIProvider abstraction (OpenAI-compatible provider + deterministic MockProvider fallback) with explicit, zod-validated tools: getService, listDeployments, getMetrics, getIncidents, getPerformanceData, searchKnowledge, getArchitecture. The model selects tools; the server executes them and returns scoped results. Tool calls are logged to the audit trail. Destructive actions (rollback, incident creation) always require explicit user confirmation in the UI — the assistant can only propose.
 
 ## Safety rules
 - Never expose secrets or raw SQL

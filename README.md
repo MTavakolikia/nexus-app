@@ -462,12 +462,15 @@ If you change `DEMO_PASSWORD`, run `npm run db:backfill-auth` afterwards so exis
 
 ### How authentication actually works
 
-- **Passwords** are hashed with `scrypt` and a per-user salt (`src/lib/password.ts`). Plaintext never touches the database.
-- **Sessions** are opaque random tokens stored in `AuthSession`. Only the SHA-256 hash is persisted, so a database leak does not hand over usable cookies.
-- **Cookies** are `HttpOnly`, `SameSite=Lax` and `Secure` in production.
-- **Authorization** is enforced server-side. `requireSession()`, `assertCan()` and `hasPermission()` guard product APIs; the UI only reflects those decisions.
-- **Rate limits** apply to login, signup and password-reset endpoints.
+- **Passwords** are hashed with async `scrypt` and a per-user salt (`src/lib/password.ts`). Plaintext never touches the database, and the cost is raised with transparent re-hashing.
+- **Sessions** are opaque random tokens stored in `AuthSession`. Only the SHA-256 hash is persisted, so a database leak does not hand over usable cookies. Absolute and idle expiry are enforced server-side.
+- **Cookies** are `HttpOnly`, `SameSite=Lax`, `Secure` in production and use the `__Host-` prefix in production.
+- **Authorization** is enforced server-side. `authGate(permission)` guards product APIs; every request re-checks the session, permission and resource ownership. The UI only reflects those decisions.
+- **Rate limiting** is centralized and Redis-backed in production, with per-IP, per-account and per-user policies plus `429`/`Retry-After` metadata. See [docs/security/RATE_LIMITING.md](docs/security/RATE_LIMITING.md).
+- **Browser hardening** is applied by `src/proxy.ts`: nonce-based CSP, HSTS, `nosniff`, frame denial, restrictive permissions policy and correlation IDs.
 - **Account lifecycle** covers signup, email verification, login, logout, forgot/reset password, password change, profile updates and per-device session revocation on `/dashboard/settings`.
+
+The full control set, threat model and residual risk are documented in [SECURITY.md](SECURITY.md) and [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
 
 ```mermaid
 flowchart TD
@@ -509,7 +512,11 @@ All seeded accounts use the same `DEMO_PASSWORD` (default `nexus-demo`). `viewer
 | API auth helpers | `src/lib/api-auth.ts` |
 | Role → permission matrix | `src/lib/rbac.ts` |
 | Auth request validation | `src/lib/auth-schemas.ts` |
-| Rate limiting | `src/lib/rate-limit.ts` |
+| Rate limiting | `src/lib/security/rate-limit.ts` |
+| Client IP resolution | `src/lib/security/ip.ts` |
+| Security logging | `src/lib/security/log.ts` |
+| CSP and headers | `src/lib/security/headers.ts` |
+| Body limits and errors | `src/lib/security/http.ts` |
 | Email delivery | `src/lib/mailer.ts` |
 | Demo account parsing | `src/lib/demo-accounts.ts` |
 | Fast request guard | `src/proxy.ts` |
@@ -828,6 +835,14 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke-auth.ps1
 
 The script walks the public site, checks auth pages, proves stale cookies cannot trap you in a redirect loop, signs in, verifies route protection and API authorization, exercises signup + email verification and the contact form, and cleans up after itself. It currently runs **52 checks**.
 
+### Security unit tests
+
+```bash
+npm run test:security
+```
+
+Covers trusted-proxy IP parsing, origin/CSRF checks, bounded body parsing, rate-limit accounting, password hashing and CSP construction.
+
 ### Database and runtime build tests
 
 ```bash
@@ -843,6 +858,7 @@ These verify database initialisation, preview-database handling and build artefa
 ```bash
 npm run typecheck
 npm run lint
+npm run test:security
 npm run build
 ```
 
@@ -868,11 +884,14 @@ The included `Caddyfile` reverse-proxies port **81** to the Next.js server on po
 A production-shaped setup usually looks like this:
 
 1. Set `DATABASE_URL` to PostgreSQL with pgvector enabled.
-2. Set `NEXT_PUBLIC_SITE_URL` to the real public origin.
-3. Set `AI_API_KEY` (and optionally `AI_BASE_URL` / `AI_MODEL`) if you want live AI replies.
-4. Set `DEMO_LOGIN_ENABLED="false"` — it is already off by default in production.
-5. Run migrations with `npm run db:migrate` rather than `db:push`.
-6. Serve the standalone build behind Caddy or your platform's proxy.
+2. Set `REDIS_URL` — required for shared rate limiting in production.
+3. Set `NEXT_PUBLIC_SITE_URL` to the real public origin.
+4. Set `AI_API_KEY` (and optionally `AI_BASE_URL` / `AI_MODEL`) if you want live AI replies.
+5. Set `DEMO_LOGIN_ENABLED="false"` and `AUTH_EXPOSE_LINKS="false"`.
+6. Run migrations with `npm run db:migrate` rather than `db:push`.
+7. Serve the standalone build behind Caddy or your platform's proxy, and keep `TRUST_PROXY` aligned with that proxy.
+
+The full topology, proxy examples, Redis/DB hardening and pre-flight checklist are in [SECURITY_DEPLOYMENT.md](SECURITY_DEPLOYMENT.md). Incident runbooks live in [docs/security/INCIDENT_RESPONSE.md](docs/security/INCIDENT_RESPONSE.md).
 
 > [!IMPORTANT]
 > Authentication cookies are `Secure` in production, so the site must be served over HTTPS. Terminate TLS at the proxy, not in the Node process.

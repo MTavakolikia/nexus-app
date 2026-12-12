@@ -1,19 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { assertCan, ForbiddenError, requireSession } from '@/lib/session'
+import { authGate, clientIp } from '@/lib/api-auth'
 import type { DeploymentSummary } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { getBoundedInt, handleApiError, parseJsonBody } from '@/lib/security/http'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
-  await requireSession()
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const rl = await enforcePolicy('api.read.user', { user: auth.session.id, ip: clientIp(req) })
+  if (!rl.allowed) return rateLimitResponse(rl)
+
   const sp = req.nextUrl.searchParams
   const service = sp.get('service') ?? ''
   const status = sp.get('status') ?? ''
   const env = sp.get('env') ?? ''
-  const q = sp.get('q')?.toLowerCase() ?? ''
-  const limit = Math.min(Number(sp.get('limit') ?? 40) || 40, 100)
+  const q = sp.get('q')?.toLowerCase().slice(0, 120) ?? ''
+  const limit = getBoundedInt(sp, 'limit', 40, 1, 100)
 
   const deps = await db.deployment.findMany({
     where: {
@@ -35,22 +42,27 @@ export async function GET(req: NextRequest) {
       startedAt: d.startedAt.toISOString(), durationMs: d.durationMs,
       bundleDeltaKb: d.bundleDeltaKb, changeSummary: d.changeSummary, rollbackOfId: d.rollbackOfId,
     }))
-  return NextResponse.json({ deployments: list })
+  return NextResponse.json({ deployments: list }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 const CreateSchema = z.object({
-  serviceSlug: z.string().min(1),
+  serviceSlug: z.string().min(1).max(80),
   envName: z.enum(['development', 'staging', 'production', 'canary']).default('staging'),
-  version: z.string().min(1),
+  version: z.string().trim().min(1).max(80),
   changeSummary: z.string().max(280).optional(),
 })
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await requireSession()
-    assertCan(session, 'deployments.create')
-    const parsed = CreateSchema.safeParse(await req.json())
-    if (!parsed.success) return NextResponse.json({ error: 'Invalid payload', issues: parsed.error.issues }, { status: 400 })
+    const auth = await authGate('deployments.create')
+    if (!auth.ok) return auth.response
+    const session = auth.session
+
+    const limit = await enforcePolicy('deployments.create.user', { user: session.id, ip: clientIp(req) })
+    if (!limit.allowed) return rateLimitResponse(limit)
+
+    const parsed = await parseJsonBody(req, CreateSchema)
+    if (!parsed.ok) return parsed.response
 
     const service = await db.service.findUnique({ where: { slug: parsed.data.serviceSlug } })
     if (!service) return NextResponse.json({ error: 'Unknown service' }, { status: 404 })
@@ -82,9 +94,8 @@ export async function POST(req: NextRequest) {
     const { startSimulation } = await import('@/server/deploy-engine')
     startSimulation(dep.id)
 
-    return NextResponse.json({ ref, id: dep.id })
-  } catch (e) {
-    if (e instanceof ForbiddenError) return NextResponse.json({ error: e.message }, { status: 403 })
-    throw e
+    return NextResponse.json({ ref, id: dep.id }, { headers: { 'Cache-Control': 'no-store' } })
+  } catch (error) {
+    return handleApiError(error, req)
   }
 }

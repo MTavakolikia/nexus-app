@@ -1,18 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate, clientIp } from '@/lib/api-auth'
 import type { LogDTO } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { getBoundedInt } from '@/lib/security/http'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
-  await requireSession()
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id, ip: clientIp(req) })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
   const sp = req.nextUrl.searchParams
-  const service = sp.get('service') ?? ''
-  const level = sp.get('level') ?? ''
-  const q = sp.get('q')?.toLowerCase() ?? ''
-  const hours = Math.min(Number(sp.get('hours') ?? 24) || 24, 168)
-  const requestId = sp.get('requestId') ?? ''
+  const service = (sp.get('service') ?? '').slice(0, 80)
+  const level = (sp.get('level') ?? '').slice(0, 16)
+  const q = sp.get('q')?.toLowerCase().slice(0, 120) ?? ''
+  const hours = getBoundedInt(sp, 'hours', 24, 1, 168)
+  const requestId = (sp.get('requestId') ?? '').slice(0, 120)
 
   const logs = await db.logEntry.findMany({
     where: {

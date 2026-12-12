@@ -1,17 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { assertCan, ForbiddenError, requireSession } from '@/lib/session'
+import { authGate, clientIp } from '@/lib/api-auth'
 import { parseJson } from '@/server/queries'
 import type { IncidentDetail } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { handleApiError } from '@/lib/security/http'
 
 export const dynamic = 'force-dynamic'
 
 // POST — AI postmortem generator (ADR-007). Produces an editable draft from real
 // incident data: timeline, affected services, correlated deployment and metrics.
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
   try {
-    const session = await requireSession()
-    assertCan(session, 'incidents.resolve')
+    const auth = await authGate('incidents.resolve')
+    if (!auth.ok) return auth.response
+    const session = auth.session
+
+    const limit = await enforcePolicy('incidents.write.user', { user: session.id, ip: clientIp(req) })
+    if (!limit.allowed) return rateLimitResponse(limit)
+
     const { ref } = await params
     const incident = await db.incident.findUnique({
       where: { ref },
@@ -78,8 +85,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ re
       lessons, actions, generatedByAi: true, published: false,
     }
     return NextResponse.json({ postmortem: dto, regenerated: true })
-  } catch (e) {
-    if (e instanceof ForbiddenError) return NextResponse.json({ error: e.message }, { status: 403 })
-    throw e
+  } catch (error) {
+    return handleApiError(error, req)
   }
 }

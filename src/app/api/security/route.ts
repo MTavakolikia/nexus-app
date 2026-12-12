@@ -1,16 +1,26 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { assertCan, ForbiddenError, requireSession } from '@/lib/session'
+import { authGate } from '@/lib/api-auth'
 import type { SecurityDTO } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { handleApiError } from '@/lib/security/http'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const session = await requireSession()
-    assertCan(session, 'security.read')
+    const auth = await authGate('security.read')
+    if (!auth.ok) return auth.response
+
+    const limit = await enforcePolicy('api.read.user', { user: auth.session.id })
+    if (!limit.allowed) return rateLimitResponse(limit)
+
     const [vulns, events] = await Promise.all([
-      db.vulnerability.findMany({ orderBy: { cvss: 'desc' }, include: { service: { select: { slug: true } } } }),
+      db.vulnerability.findMany({
+        orderBy: { cvss: 'desc' },
+        take: 500,
+        include: { service: { select: { slug: true } } },
+      }),
       db.securityEvent.findMany({ orderBy: { at: 'desc' }, take: 12 }),
     ])
     const weight = { critical: 14, high: 7, medium: 2.5, low: 0.5 } as Record<string, number>
@@ -28,9 +38,8 @@ export async function GET() {
       })),
       events: events.map((e) => ({ id: e.id, kind: e.kind, severity: e.severity, message: e.message, actor: e.actor, at: e.at.toISOString() })),
     }
-    return NextResponse.json(dto)
-  } catch (e) {
-    if (e instanceof ForbiddenError) return NextResponse.json({ error: e.message }, { status: 403 })
-    throw e
+    return NextResponse.json(dto, { headers: { 'Cache-Control': 'no-store' } })
+  } catch (error) {
+    return handleApiError(error, req)
   }
 }

@@ -1,14 +1,21 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate } from '@/lib/api-auth'
 import { computeHealth } from '@/lib/health'
 import { parseJson, serviceAggregates, openIncidentCountByService } from '@/server/queries'
 import type { BootstrapDTO, DeploymentSummary, IncidentSummary, ServiceSummary } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const session = await requireSession()
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+  const session = auth.session
+
+  const limit = await enforcePolicy('api.read.user', { user: session.id })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
   const { score, health } = await computeHealth()
 
   const [org, teams, services, servicesAgg, incidentCounts, deployRows, recentDeps, activeIncidents, notifications, perf, owners] = await Promise.all([

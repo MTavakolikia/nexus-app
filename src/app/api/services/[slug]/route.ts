@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate } from '@/lib/api-auth'
 import { parseJson } from '@/server/queries'
 import type { DeploymentSummary, IncidentSummary } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  await requireSession()
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
   const { slug } = await params
   const service = await db.service.findUnique({
     where: { slug },
@@ -30,6 +36,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
     db.metric.findMany({
       where: { serviceId: service.id, ts: { gte: since7 }, name: { in: ['p95_latency', 'error_rate', 'requests'] } },
       orderBy: { ts: 'asc' },
+      take: 5000,
     }),
     db.performanceSnapshot.findMany({ where: { serviceId: service.id }, orderBy: { ts: 'desc' }, take: 30 }),
     db.vulnerability.findMany({ where: { serviceId: service.id, status: { not: 'resolved' } } }),

@@ -3,27 +3,42 @@ import { db } from '@/lib/db'
 import { authGate, isSameOrigin } from '@/lib/api-auth'
 import { issueAuthToken } from '@/lib/session'
 import { sendAuthEmail } from '@/lib/mailer'
-import { rateLimit } from '@/lib/rate-limit'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { getRequestId } from '@/lib/security/http'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: Request) {
-  if (!isSameOrigin(req)) return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+  const requestId = getRequestId(req)
+
+  if (!isSameOrigin(req)) {
+    return NextResponse.json(
+      { error: 'Invalid origin' },
+      { status: 403, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } },
+    )
+  }
 
   const auth = await authGate()
   if (!auth.ok) return auth.response
 
-  const limit = rateLimit(`resend-verify:${auth.session.id}`, 3, 60 * 60_000)
+  const limit = await enforcePolicy('auth.resend-verification.user', { user: auth.session.id })
   if (!limit.allowed) {
-    return NextResponse.json(
-      { error: 'Too many verification emails. Try again later.' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
-    )
+    return rateLimitResponse(limit, 'Too many verification emails. Try again later.')
   }
 
   const user = await db.user.findUnique({ where: { id: auth.session.id } })
-  if (!user) return NextResponse.json({ error: 'Account not found' }, { status: 404 })
-  if (user.emailVerifiedAt) return NextResponse.json({ ok: true, alreadyVerified: true })
+  if (!user) {
+    return NextResponse.json(
+      { error: 'Account not found' },
+      { status: 404, headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+  if (user.emailVerifiedAt) {
+    return NextResponse.json(
+      { ok: true, alreadyVerified: true },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
 
   await db.authToken.updateMany({
     where: { userId: user.id, type: 'EMAIL_VERIFY', usedAt: null },
@@ -40,5 +55,8 @@ export async function POST(req: Request) {
     kind: 'verify-email',
   })
 
-  return NextResponse.json({ ok: true, previewUrl: mail.previewUrl })
+  return NextResponse.json(
+    { ok: true, previewUrl: mail.previewUrl },
+    { headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } },
+  )
 }

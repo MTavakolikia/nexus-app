@@ -1,53 +1,78 @@
 import { NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
-import { hashPassword } from '@/lib/password'
+import { hashPasswordAsync } from '@/lib/password'
 import { signupSchema } from '@/lib/auth-schemas'
 import { createSession, issueAuthToken } from '@/lib/session'
 import { sendAuthEmail } from '@/lib/mailer'
 import { clientIp, isSameOrigin } from '@/lib/api-auth'
-import { rateLimit } from '@/lib/rate-limit'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { getRequestId, parseJsonBody } from '@/lib/security/http'
+import { hashIdentifier } from '@/lib/security/ip'
+import { securityWarn } from '@/lib/security/log'
 
 export const dynamic = 'force-dynamic'
 
 const AVATAR_COLORS = ['#14b8a6', '#0ea5e9', '#8b5cf6', '#f59e0b', '#ec4899', '#22c55e']
 
-export async function POST(req: Request) {
-  if (!isSameOrigin(req)) return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
+const GENERIC_SIGNUP_RESPONSE = {
+  ok: true,
+  message: 'Account created. Check your inbox for the next step.',
+} as const
 
+export async function POST(req: Request) {
+  const requestId = getRequestId(req)
   const ip = clientIp(req)
-  const limit = rateLimit(`signup:${ip}`, 8, 60 * 60_000)
-  if (!limit.allowed) {
+
+  if (!isSameOrigin(req)) {
     return NextResponse.json(
-      { error: 'Too many sign-up attempts. Try again later.' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+      { error: 'Invalid origin' },
+      { status: 403, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } },
     )
   }
 
-  const parsed = signupSchema.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid payload', issues: parsed.error.flatten().fieldErrors }, { status: 400 })
+  const limit = await enforcePolicy('auth.signup.ip', { ip })
+  if (!limit.allowed) {
+    securityWarn({ event: 'auth.signup.rate_limited', requestId, route: '/api/auth/signup', ip, outcome: 'denied', reason: limit.reason })
+    return rateLimitResponse(limit, 'Too many sign-up attempts. Try again later.')
   }
+
+  const parsed = await parseJsonBody(req, signupSchema)
+  if (!parsed.ok) return parsed.response
   const { name, email, password } = parsed.data
 
-  // The demo workspace ships with seeded services/deployments. New accounts
-  // join it as a developer so the product is immediately usable.
   const org = await db.organization.findUnique({ where: { slug: 'acme' } })
   if (!org) {
     return NextResponse.json(
       { error: 'Workspace not initialised. Run `npm run db:seed` and try again.' },
-      { status: 503 },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } },
     )
   }
 
   const existing = await db.user.findUnique({ where: { email } })
   if (existing) {
-    return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 })
+    // Enumeration-resistant: hash the supplied password anyway so the response
+    // time matches a successful signup, and return the same shape. We never
+    // reveal whether the address is registered.
+    await hashPasswordAsync(password)
+    securityWarn({
+      event: 'auth.signup.duplicate',
+      requestId,
+      route: '/api/auth/signup',
+      ip,
+      outcome: 'denied',
+      account: (await hashIdentifier(email)).slice(0, 16),
+    })
+    return NextResponse.json(GENERIC_SIGNUP_RESPONSE, {
+      status: 201,
+      headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' },
+    })
   }
 
   const team = await db.team.findFirst({ where: { orgId: org.id }, orderBy: { name: 'asc' } })
 
   try {
+    const passwordHash = await hashPasswordAsync(password)
     const user = await db.user.create({
       data: {
         name,
@@ -56,7 +81,7 @@ export async function POST(req: Request) {
         role: 'DEVELOPER',
         avatarColor: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
         orgId: org.id,
-        passwordHash: hashPassword(password),
+        passwordHash,
       },
     })
 
@@ -99,13 +124,19 @@ export async function POST(req: Request) {
     })
 
     return NextResponse.json({
-      ok: true,
+      ...GENERIC_SIGNUP_RESPONSE,
       verifyUrl: mail.previewUrl,
-      user: { id: user.id, name: user.name, email: user.email },
-    }, { status: 201 })
+    }, {
+      status: 201,
+      headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' },
+    })
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 })
+      // Race between the existence check and insert: same generic response.
+      return NextResponse.json(GENERIC_SIGNUP_RESPONSE, {
+        status: 201,
+        headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' },
+      })
     }
     throw error
   }

@@ -1,13 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate } from '@/lib/api-auth'
 import type { TraceDTO } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(_req: NextRequest) {
-  await requireSession()
-  const spans = await db.traceSpan.findMany({ orderBy: [{ traceId: 'asc' }, { startOffsetMs: 'asc' }] })
+export async function GET() {
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
+  const spans = await db.traceSpan.findMany({
+    orderBy: [{ traceId: 'asc' }, { startOffsetMs: 'asc' }],
+    take: 5000,
+  })
   const byTrace = new Map<string, typeof spans>()
   for (const s of spans) {
     const arr = byTrace.get(s.traceId) ?? []
@@ -25,5 +34,5 @@ export async function GET(_req: NextRequest) {
     })
   }
   traces.sort((a, b) => b.totalMs - a.totalMs)
-  return NextResponse.json({ traces })
+  return NextResponse.json({ traces: traces.slice(0, 200) })
 }

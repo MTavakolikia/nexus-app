@@ -1,19 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate, clientIp } from '@/lib/api-auth'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { securityConfig } from '@/lib/security/config'
 
 export const dynamic = 'force-dynamic'
 
 // Knowledge search — VectorSearchProvider interface, SQLite lexical implementation.
 // Swapping to pgvector is a driver change, not an architecture change (ADR-005).
 export async function GET(req: NextRequest) {
-  await requireSession()
-  const q = req.nextUrl.searchParams.get('q')?.toLowerCase() ?? ''
-  if (q.length < 2) return NextResponse.json({ results: [] })
-  const terms = q.match(/\b[a-z][a-z0-9-]{2,}\b/g) ?? []
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
 
-  const docs = await db.document.findMany()
-  const chunks = await db.knowledgeChunk.findMany()
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id, ip: clientIp(req) })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
+  const q = req.nextUrl.searchParams.get('q')?.toLowerCase().slice(0, 160) ?? ''
+  if (q.length < 2) return NextResponse.json({ results: [] })
+  const terms = (q.match(/\b[a-z][a-z0-9-]{2,}\b/g) ?? []).slice(0, 10)
+
+  const docs = await db.document.findMany({ take: 500 })
+  const chunks = await db.knowledgeChunk.findMany({ take: securityConfig.http.maxPageSize * 20 })
   const docById = new Map(docs.map((d) => [d.id, d]))
 
   const scored = chunks.map((c) => {

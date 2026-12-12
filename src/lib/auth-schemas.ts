@@ -10,7 +10,7 @@ export const emailSchema = z
 
 const passwordBase = z
   .string()
-  .min(8, 'Use at least 8 characters')
+  .min(12, 'Use at least 12 characters')
   .max(128, 'Use at most 128 characters')
   .regex(/[a-zA-Z]/, 'Include at least one letter')
   .regex(/[0-9]/, 'Include at least one number')

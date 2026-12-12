@@ -192,7 +192,23 @@ export function AssistantView() {
                 )}
                 {t.role === 'assistant' ? (
                   <div className="space-y-2 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_h3]:mt-2 [&_h3]:text-xs [&_h3]:font-semibold [&_li]:ml-4 [&_li]:list-disc [&_ol]:space-y-1 [&_p]:leading-relaxed [&_strong]:font-semibold [&_ul]:space-y-1">
-                    <ReactMarkdown>{t.content}</ReactMarkdown>
+                    <ReactMarkdown
+                      skipHtml
+                      components={{
+                        a: ({ href, children }) => (
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            className="text-[var(--primary)] underline underline-offset-2"
+                          >
+                            {children}
+                          </a>
+                        ),
+                      }}
+                    >
+                      {t.content}
+                    </ReactMarkdown>
                   </div>
                 ) : (
                   t.content

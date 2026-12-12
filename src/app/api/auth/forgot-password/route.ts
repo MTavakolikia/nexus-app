@@ -4,34 +4,37 @@ import { forgotPasswordSchema } from '@/lib/auth-schemas'
 import { issueAuthToken } from '@/lib/session'
 import { sendAuthEmail } from '@/lib/mailer'
 import { clientIp, isSameOrigin } from '@/lib/api-auth'
-import { rateLimit } from '@/lib/rate-limit'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { getRequestId, parseJsonBody } from '@/lib/security/http'
+import { securityInfo } from '@/lib/security/log'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: Request) {
-  if (!isSameOrigin(req)) return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
-
+  const requestId = getRequestId(req)
   const ip = clientIp(req)
-  const ipLimit = rateLimit(`forgot-ip:${ip}`, 10, 15 * 60_000)
-  if (!ipLimit.allowed) {
+
+  if (!isSameOrigin(req)) {
     return NextResponse.json(
-      { error: 'Too many requests. Try again later.' },
-      { status: 429, headers: { 'Retry-After': String(ipLimit.retryAfterSec) } },
+      { error: 'Invalid origin' },
+      { status: 403, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } },
     )
   }
 
-  const parsed = forgotPasswordSchema.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 })
+  const ipLimit = await enforcePolicy('auth.forgot.ip', { ip })
+  if (!ipLimit.allowed) {
+    return rateLimitResponse(ipLimit, 'Too many requests. Try again later.')
   }
+
+  const parsed = await parseJsonBody(req, forgotPasswordSchema)
+  if (!parsed.ok) return parsed.response
   const { email } = parsed.data
 
-  const accountLimit = rateLimit(`forgot-account:${email}`, 4, 15 * 60_000)
+  const accountLimit = await enforcePolicy('auth.forgot.account', { account: email })
   if (!accountLimit.allowed) {
-    return NextResponse.json(
-      { error: 'Too many reset requests for this account. Try again later.' },
-      { status: 429, headers: { 'Retry-After': String(accountLimit.retryAfterSec) } },
-    )
+    // Still generic: revealing "this account is throttled" would confirm it exists.
+    securityInfo({ event: 'auth.forgot.account_throttled', requestId, route: '/api/auth/forgot-password', ip, outcome: 'denied' })
+    return rateLimitResponse(accountLimit, 'Too many requests. Try again later.')
   }
 
   const user = await db.user.findUnique({ where: { email } })
@@ -60,5 +63,7 @@ export async function POST(req: Request) {
     ok: true,
     message: 'If an account exists for that email, a reset link is on its way.',
     previewUrl,
+  }, {
+    headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' },
   })
 }

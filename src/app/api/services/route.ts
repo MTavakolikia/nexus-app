@@ -1,15 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate, clientIp } from '@/lib/api-auth'
 import { parseJson, serviceAggregates, openIncidentCountByService } from '@/server/queries'
 import type { ServiceSummary } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
-  await requireSession()
-  const q = req.nextUrl.searchParams.get('q')?.toLowerCase() ?? ''
-  const team = req.nextUrl.searchParams.get('team') ?? ''
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id, ip: clientIp(req) })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
+  const q = req.nextUrl.searchParams.get('q')?.toLowerCase().slice(0, 120) ?? ''
+  const team = (req.nextUrl.searchParams.get('team') ?? '').slice(0, 80)
 
   const [services, agg, incidentCounts, users] = await Promise.all([
     db.service.findMany({ include: { team: true, repository: true } }),

@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server'
 import { assertCan, ForbiddenError, requireSession, UnauthorizedError } from '@/lib/session'
 import type { Permission } from '@/lib/rbac'
 import type { SessionUser } from '@/lib/types'
+import { securityConfig } from '@/lib/security/config'
+import { resolveClientIp, type ClientIpResult } from '@/lib/security/ip'
+import { verifySameOrigin } from '@/lib/security/origin'
+import { getRequestId } from '@/lib/security/http'
 
 export type AuthGate =
   | { ok: true; session: SessionUser }
@@ -20,39 +24,59 @@ export async function authGate(permission?: Permission): Promise<AuthGate> {
     return { ok: true, session }
   } catch (error) {
     if (error instanceof UnauthorizedError) {
-      return { ok: false, response: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) }
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: 'Authentication required' },
+          { status: 401, headers: { 'Cache-Control': 'no-store' } },
+        ),
+      }
     }
     if (error instanceof ForbiddenError) {
-      return { ok: false, response: NextResponse.json({ error: error.message }, { status: 403 }) }
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: error.message },
+          { status: 403, headers: { 'Cache-Control': 'no-store' } },
+        ),
+      }
     }
     throw error
   }
 }
 
-export function clientIp(req: Request): string {
-  const forwarded = req.headers.get('x-forwarded-for')
-  if (forwarded) return forwarded.split(',')[0]!.trim()
-  return req.headers.get('x-real-ip') ?? 'unknown'
+/** Resolves the client address using trusted-proxy-aware logic. */
+export function clientIpDetails(req: Request): ClientIpResult {
+  return resolveClientIp(req.headers, {
+    trustProxy: securityConfig.trustProxy,
+    trustedProxyCidrs: securityConfig.trustedProxyCidrs,
+  })
 }
 
-/** Rejects cross-site form posts (defence in depth on top of SameSite cookies). */
+export function clientIp(req: Request): string {
+  return clientIpDetails(req).ip
+}
+
+/** Request id + IP in one call, for security logs and rate-limit keys. */
+export function requestContext(req: Request): { requestId: string; ip: string } {
+  return { requestId: getRequestId(req), ip: clientIp(req) }
+}
+
+/**
+ * Rejects cross-site form posts and unsafe origins.
+ * Defence in depth on top of SameSite cookies and Fetch Metadata.
+ */
 export function isSameOrigin(req: Request): boolean {
-  const origin = req.headers.get('origin')
-  if (!origin) return true // non-browser clients / server-to-server
-  try {
-    const originHost = new URL(origin).host
-    const requestHost = req.headers.get('x-forwarded-host') ?? req.headers.get('host')
-    if (requestHost && originHost === requestHost) return true
-    return originHost === new URL(req.url).host
-  } catch {
-    return false
-  }
+  return verifySameOrigin(req).ok
 }
 
 export function badRequest(message: string): NextResponse {
-  return NextResponse.json({ error: message }, { status: 400 })
+  return NextResponse.json({ error: message }, { status: 400, headers: { 'Cache-Control': 'no-store' } })
 }
 
 export function unauthorized(): NextResponse {
-  return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  return NextResponse.json(
+    { error: 'Authentication required' },
+    { status: 401, headers: { 'Cache-Control': 'no-store' } },
+  )
 }

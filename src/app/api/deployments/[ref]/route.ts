@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate } from '@/lib/api-auth'
 import type { DeploymentDetail } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
-  await requireSession()
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
   const { ref } = await params
   const dep = await db.deployment.findUnique({
     where: { ref },

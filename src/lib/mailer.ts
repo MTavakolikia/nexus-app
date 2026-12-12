@@ -1,9 +1,9 @@
 // Transactional email adapter.
 //
 // No SMTP provider is configured for the demo, so messages are written to the
-// server log. In development the one-time link is also returned to the caller so
-// the full verify/reset flow can be exercised without an inbox. Wire a provider
-// (Resend/SES/Postmark) inside `deliver()` for production.
+// server log. One-time links are only logged while link exposure is enabled
+// (development), never in production. Wire a provider (Resend/SES/Postmark)
+// inside `deliver()` for production.
 export interface AuthEmail {
   to: string
   subject: string
@@ -16,8 +16,15 @@ export function authLinksExposed(): boolean {
 }
 
 export async function sendAuthEmail(message: AuthEmail): Promise<{ delivered: boolean; previewUrl?: string }> {
-  console.info(`[nexus:mail] ${message.kind} -> ${message.to} :: ${message.url}`)
-  return authLinksExposed()
+  const exposed = authLinksExposed()
+  if (exposed) {
+    // Development only: the full link contains a one-time token.
+    console.info(`[nexus:mail] ${message.kind} -> ${message.to} :: ${message.url}`)
+  } else {
+    // Production: log only the fact that a message was queued, never the token.
+    console.info(`[nexus:mail] ${message.kind} queued`)
+  }
+  return exposed
     ? { delivered: false, previewUrl: message.url }
     : { delivered: true }
 }

@@ -109,7 +109,7 @@ export function SignupForm() {
           />
           <PasswordStrength password={password} />
           <p className="mt-1.5 text-[11px] text-muted-foreground">
-            Use 8+ characters with at least one letter and one number.
+            Use 12+ characters with at least one letter and one number.
           </p>
         </div>
 

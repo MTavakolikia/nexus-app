@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { assertCan, ForbiddenError, requireSession } from '@/lib/session'
+import { authGate, clientIp } from '@/lib/api-auth'
 import { parseJson } from '@/server/queries'
 import type { IncidentDetail } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { handleApiError, parseJsonBody } from '@/lib/security/http'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
-  await requireSession()
+export async function GET(req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id, ip: clientIp(req) })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
   const { ref } = await params
   const incident = await db.incident.findUnique({
     where: { ref },
@@ -44,7 +51,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ ref
       generatedByAi: pm.generatedByAi, published: pm.published,
     } : null,
   }
-  return NextResponse.json(dto)
+  return NextResponse.json(dto, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 const PatchSchema = z.object({
@@ -54,11 +61,16 @@ const PatchSchema = z.object({
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
   try {
-    const session = await requireSession()
-    assertCan(session, 'incidents.resolve')
+    const auth = await authGate('incidents.resolve')
+    if (!auth.ok) return auth.response
+    const session = auth.session
+
+    const limit = await enforcePolicy('incidents.write.user', { user: session.id, ip: clientIp(req) })
+    if (!limit.allowed) return rateLimitResponse(limit)
+
     const { ref } = await params
-    const parsed = PatchSchema.safeParse(await req.json())
-    if (!parsed.success) return NextResponse.json({ error: 'Invalid payload' }, { status: 400 })
+    const parsed = await parseJsonBody(req, PatchSchema)
+    if (!parsed.ok) return parsed.response
 
     const incident = await db.incident.findUnique({ where: { ref } })
     if (!incident) return NextResponse.json({ error: 'Incident not found' }, { status: 404 })
@@ -82,9 +94,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ re
         data: { orgId: incident.orgId, userId: session.id, userName: session.name, action: 'incident.status_changed', targetType: 'incident', targetId: ref, detail: `→ ${parsed.data.status}` },
       })
     }
-    return NextResponse.json({ ok: true })
-  } catch (e) {
-    if (e instanceof ForbiddenError) return NextResponse.json({ error: e.message }, { status: 403 })
-    throw e
+    return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
+  } catch (error) {
+    return handleApiError(error, req)
   }
 }

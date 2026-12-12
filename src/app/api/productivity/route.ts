@@ -1,15 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate } from '@/lib/api-auth'
 import type { ProductivityDTO } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
 const RANGES: Record<string, number> = { '7D': 7, '30D': 30, '90D': 90, '6M': 182 }
 
 export async function GET(req: NextRequest) {
-  await requireSession()
-  const range = req.nextUrl.searchParams.get('range') ?? '30D'
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
+  const range = Object.hasOwn(RANGES, req.nextUrl.searchParams.get('range') ?? '')
+    ? (req.nextUrl.searchParams.get('range') as string)
+    : '30D'
   const days = RANGES[range] ?? 30
   const stats = await db.dailyStat.findMany({ orderBy: { date: 'desc' }, take: days })
   stats.reverse()

@@ -1,17 +1,24 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate } from '@/lib/api-auth'
 import type { PerformanceRouteDTO, RegressionDTO } from '@/lib/types'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  await requireSession()
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
   const services = await db.service.findMany({ where: { kind: 'frontend' }, select: { id: true, slug: true, name: true } })
   const since30 = new Date(Date.now() - 30 * 24 * 3600_000)
   const snaps = await db.performanceSnapshot.findMany({
     where: { serviceId: { in: services.map((s) => s.id) }, ts: { gte: since30 } },
     orderBy: { ts: 'asc' },
+    take: 5000,
   })
   const svcById = new Map(services.map((s) => [s.id, s]))
 

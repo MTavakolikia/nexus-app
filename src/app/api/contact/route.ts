@@ -2,30 +2,34 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { contactSchema } from '@/lib/auth-schemas'
 import { clientIp, isSameOrigin } from '@/lib/api-auth'
-import { rateLimit } from '@/lib/rate-limit'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { getRequestId, parseJsonBody } from '@/lib/security/http'
+import { securityInfo } from '@/lib/security/log'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: Request) {
-  if (!isSameOrigin(req)) return NextResponse.json({ error: 'Invalid origin' }, { status: 403 })
-
+  const requestId = getRequestId(req)
   const ip = clientIp(req)
-  const limit = rateLimit(`contact:${ip}`, 5, 60 * 60_000)
-  if (!limit.allowed) {
+
+  if (!isSameOrigin(req)) {
     return NextResponse.json(
-      { error: 'Too many messages sent. Try again later.' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+      { error: 'Invalid origin' },
+      { status: 403, headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } },
     )
   }
 
-  const parsed = contactSchema.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Please check the form fields.', issues: parsed.error.flatten().fieldErrors }, { status: 400 })
+  const limit = await enforcePolicy('contact.ip', { ip })
+  if (!limit.allowed) {
+    return rateLimitResponse(limit, 'Too many messages sent. Try again later.')
   }
+
+  const parsed = await parseJsonBody(req, contactSchema, { maxBytes: 32 * 1024 })
+  if (!parsed.ok) return parsed.response
 
   // Honeypot: real people never fill this hidden field.
   if (parsed.data.website) {
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
   await db.contactMessage.create({
@@ -39,7 +43,18 @@ export async function POST(req: Request) {
     },
   })
 
-  console.info(`[nexus:contact] ${parsed.data.email} :: ${parsed.data.topic}`)
+  // Never log the sender's email address or message body.
+  securityInfo({
+    event: 'contact.message.received',
+    requestId,
+    route: '/api/contact',
+    ip,
+    outcome: 'allowed',
+    topic: parsed.data.topic,
+  })
 
-  return NextResponse.json({ ok: true })
+  return NextResponse.json(
+    { ok: true },
+    { headers: { 'X-Request-Id': requestId, 'Cache-Control': 'no-store' } },
+  )
 }

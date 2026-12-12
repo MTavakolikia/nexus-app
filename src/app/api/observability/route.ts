@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession } from '@/lib/session'
+import { authGate, clientIp } from '@/lib/api-auth'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { getBoundedInt } from '@/lib/security/http'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
-  await requireSession()
+  const auth = await authGate()
+  if (!auth.ok) return auth.response
+
+  const limit = await enforcePolicy('api.read.user', { user: auth.session.id, ip: clientIp(req) })
+  if (!limit.allowed) return rateLimitResponse(limit)
+
   const sp = req.nextUrl.searchParams
-  const service = sp.get('service') ?? ''
-  const env = sp.get('env') ?? 'production'
-  const hours = Math.min(Number(sp.get('hours') ?? 24) || 24, 168)
+  const service = (sp.get('service') ?? '').slice(0, 80)
+  const env = (sp.get('env') ?? 'production').slice(0, 32)
+  const hours = getBoundedInt(sp, 'hours', 24, 1, 168)
 
   const services = await db.service.findMany({ select: { id: true, name: true, slug: true, status: true } })
   const target = service ? services.find((s) => s.slug === service) : null
@@ -23,6 +30,7 @@ export async function GET(req: NextRequest) {
         : { serviceId: { in: services.map((s) => s.id) }, name: { in: ['error_rate', 'p95_latency', 'requests'] } }),
     },
     orderBy: { ts: 'asc' },
+    take: 5000,
   })
 
   // Sum across services for platform-level series; per-service for selection

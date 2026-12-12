@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { assertCan, ForbiddenError, requireSession } from '@/lib/session'
+import { authGate, clientIp } from '@/lib/api-auth'
+import { enforcePolicy, rateLimitResponse } from '@/lib/security/rate-limit'
+import { handleApiError } from '@/lib/security/http'
 
 export const dynamic = 'force-dynamic'
 
 // POST /api/deployments/:ref/rollback — creates a NEW deployment pinning the previous version.
 // Never mutates history; fully audited (Runbook RB-002).
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ ref: string }> }) {
   try {
-    const session = await requireSession()
-    assertCan(session, 'deployments.create')
+    const auth = await authGate('deployments.create')
+    if (!auth.ok) return auth.response
+    const session = auth.session
+
+    const limit = await enforcePolicy('deployments.create.user', { user: session.id, ip: clientIp(req) })
+    if (!limit.allowed) return rateLimitResponse(limit)
+
     const { ref } = await params
     const dep = await db.deployment.findUnique({ where: { ref }, include: { service: true } })
     if (!dep) return NextResponse.json({ error: 'Deployment not found' }, { status: 404 })
@@ -45,9 +52,11 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ re
 
     const { startSimulation } = await import('@/server/deploy-engine')
     startSimulation(rollback.id)
-    return NextResponse.json({ ref: newRef, id: rollback.id, version: previous.version })
-  } catch (e) {
-    if (e instanceof ForbiddenError) return NextResponse.json({ error: e.message }, { status: 403 })
-    throw e
+    return NextResponse.json(
+      { ref: newRef, id: rollback.id, version: previous.version },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  } catch (error) {
+    return handleApiError(error, req)
   }
 }
